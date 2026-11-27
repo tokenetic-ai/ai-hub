@@ -1,6 +1,8 @@
 # VRAM check and load on request
 
-How AI Hub decides whether a model fits, and how models share GPUs.
+AI models need a lot of memory on the graphics card (VRAM). This page
+explains how AI Hub checks that a model fits before it starts one, and how
+several models can share a card by loading only when they're needed.
 
 ## VRAM check
 
@@ -235,3 +237,8 @@ image_generation:
     - {model: flux2-klein-4b, gpu_ids: [0], load: on_demand}
     - {model: z-image-turbo, gpu_ids: [0], load: on_demand}
 ```
+
+---
+
+AI Hub is made by [Tokenetic AI](https://tokenetic.ai). Using it in a
+company? See [AI Hub Enterprise](../../README.md#ai-hub-enterprise).

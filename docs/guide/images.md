@@ -1,5 +1,8 @@
 # Image generation
 
+Make pictures right in the chat: describe what you want, or attach a photo
+and say what to change.
+
 AI Hub can run [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp)'s
 `sd-server` for one or more image models, each as its own instance on its own
 GPU. Pick one in the chat and each message is a prompt: the reply is a picture,
@@ -209,3 +212,8 @@ How it works:
   its own: size it against what the card has free.
 - The prompt enhancer is set in Settings, Add-ons, and applies after Restart
   AI Hub.
+
+---
+
+AI Hub is made by [Tokenetic AI](https://tokenetic.ai). Using it in a
+company? See [AI Hub Enterprise](../../README.md#ai-hub-enterprise).

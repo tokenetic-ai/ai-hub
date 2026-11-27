@@ -1,33 +1,58 @@
-# ai-hub
+# AI HUB
 
-Tokenetic AI Hub: one Go binary that runs your [llama.cpp](https://github.com/ggml-org/llama.cpp)
-servers and puts a chat, a dashboard and an OpenAI-compatible API in front of
-them, on one port.
+![AI HUB: your own AI server at home, by Tokenetic AI. Chat, Docs, Web, Images, Voice, Dashboard and Cloud for the whole family](docs/images/ai-hub-home.png)
 
-It starts a `llama-server` per model (typically one per GPU), checks their
-health, restarts the ones that crash, and loads and unloads models as requests
-need them. Everything runs on your own machine.
+**By [Tokenetic AI](https://tokenetic.ai)** · [Website](https://tokenetic.ai) ·
+[Tokenetic AI Cloud](https://app.tokenetic.ai/) ·
+[AI Hub Enterprise](#ai-hub-enterprise) ·
+[Hugging Face](https://huggingface.co/Tokenetic-AI) ·
+[X](https://x.com/tokenetic_ai)
+
+**Your own AI server at home.** AI Hub turns a computer you already have, a
+Mac or a Linux PC with a graphics card, into a private AI for your whole
+family: one chat that everyone opens on their phone or laptop. It can read
+your documents, search the web, make pictures and read its answers aloud.
+
+The AI models run on your own machine, so your conversations stay at home,
+with no subscription and no fee per message. You set it up once; your family
+just signs in and chats.
+
+- **Private.** Chats and documents stay on your computer. Cloud models are
+  there only if you want them.
+- **Easy for everyone.** Family members get a simple chat, join by scanning
+  a QR code, and can add it to their phone's home screen like an app.
+- **Free at home.** No cost for personal and other noncommercial use. For a
+  business there's [AI Hub Enterprise](#ai-hub-enterprise).
+- **Room to grow.** Bigger models when you have the hardware, large cloud
+  models from the [Tokenetic AI Cloud](https://app.tokenetic.ai/) when you
+  need them, and an OpenAI-compatible API for your other apps.
+
+Under the hood, AI Hub runs open models with
+[llama.cpp](https://github.com/ggml-org/llama.cpp): it starts them, keeps
+them healthy, and loads and unloads them as they're needed, all from one
+program on one port.
 
 ## What you get
 
-| Feature | In short | Guide |
+| Feature | What it does | Guide |
 |---|---|---|
-| **Chat** | History in SQLite, folders, replies that keep generating when the tab closes, math and diagrams, files and images | [chat](docs/guide/chat.md) |
-| **Dashboard** | Requests, tokens, speed, latency, GPU load, temperature and VRAM over time, an activity feed | [dashboard](docs/guide/dashboard.md) |
-| **OpenAI-compatible API** | `/v1` for the OpenAI SDKs, Open WebUI, opencode, aider, Codex CLI…; API keys with limits | [api](docs/guide/api.md) |
-| **Model loading** | A VRAM fit check before a start; models that load on request and unload when idle | [loading](docs/guide/loading.md) |
-| **Family and users** | You run it, your family just chats: private chats, a simple chat view, friendly model names, an invite QR code | [users](docs/guide/users.md) |
-| **Cloud models** | Models of the Tokenetic AI Cloud next to the local ones: sign up at [app.tokenetic.ai](https://app.tokenetic.ai/), paste one key; per-account access and token budgets | [cloud](docs/guide/cloud.md) |
-| **Web search, reading pages** | The model searches the web and opens pages while it answers, and cites them; reading pages is on from the start, search needs SearXNG | [web tools](docs/guide/web-tools.md) |
-| **Crawler** | A headless Chrome for pages that need one, answers from site APIs, and a crawl API for apps at `/v1/crawl/`; all off until you turn it on | [web tools](docs/guide/web-tools.md#the-crawler) |
-| **Docs** | Projects of documents to chat with: answers cite the passage; keyword and vector search with a reranker | [docs](docs/guide/docs.md) |
-| **MCP** | Tools from MCP servers in the chat, with approvals | [mcp](docs/guide/mcp.md) |
-| **Images** | Image models through `sd-server`: text to image, edits, LoRAs, a prompt enhancer | [images](docs/guide/images.md) |
-| **Speech** | Replies read aloud; `/v1/audio/speech` | [speech](docs/guide/speech.md) |
-| **Internet access** | `/v1` (and only `/v1`) on the internet through Tailscale Funnel | [api](docs/guide/api.md#on-the-internet-tailscale-funnel) |
+| **Chat** | A chat like the big AI apps: saved conversations and folders, files and pictures, math and diagrams; a reply keeps going if you close the tab | [chat](docs/guide/chat.md) |
+| **Family accounts** | You run it, your family just chats: private chats for everyone, a simple view, friendly model names, an invite QR code | [users](docs/guide/users.md) |
+| **Your documents** | Put documents in a project and ask about them: answers point to the passage they come from | [docs](docs/guide/docs.md) |
+| **Web search and pages** | The AI searches the web and reads pages while it answers, and says where it found things; reading pages is on from the start, search needs SearXNG | [web tools](docs/guide/web-tools.md) |
+| **Pictures** | Make pictures from a description, or change one you attach | [images](docs/guide/images.md) |
+| **Read aloud** | Replies read aloud, in several voices and languages | [speech](docs/guide/speech.md) |
+| **Cloud models** | Large models from the Tokenetic AI Cloud next to your own: sign up at [app.tokenetic.ai](https://app.tokenetic.ai/), paste one key, and choose who may use them and how much | [cloud](docs/guide/cloud.md) |
+| **Dashboard** | How busy your AI is: questions, speed, and the graphics card's load, temperature and memory over time | [dashboard](docs/guide/dashboard.md) |
+| **Model loading** | Checks that a model fits before it starts; loads models when they're asked for and unloads idle ones | [loading](docs/guide/loading.md) |
+| **For your apps** | An OpenAI-compatible API (`/v1`) for the OpenAI SDKs, Open WebUI, n8n, aider, Codex CLI…; API keys with limits | [api](docs/guide/api.md) |
+| **Tools (MCP)** | Tools from MCP servers in the chat, each call approved first | [mcp](docs/guide/mcp.md) |
+| **Crawler** | A built-in browser for pages that need one, answers from site APIs, and a crawl API for apps at `/v1/crawl/`; off until you turn it on | [web tools](docs/guide/web-tools.md#the-crawler) |
+| **From outside the home** | The API (and only the API) on the internet through Tailscale Funnel | [api](docs/guide/api.md#on-the-internet-tailscale-funnel) |
 
-Chat, the dashboard, the API, model loading and accounts need nothing but
-`llama-server`. Everything else is off until you turn it on in Settings.
+The chat, accounts, the dashboard and the API work right away. Reading web
+pages is on from the start; everything else is off until you turn it on in
+Settings.
 
 ## Quick start
 
@@ -35,7 +60,7 @@ Chat, the dashboard, the API, model loading and accounts need nothing but
 Linux PC with a GPU (8 GB of GPU memory or more). It also runs on a CPU, but
 slowly. Windows isn't supported.
 
-**1. Get llama.cpp's `llama-server` and Go 1.26.11+.**
+**1. Get the AI engine (llama.cpp's `llama-server`) and Go 1.26.11+.**
 
 - **Mac**: `brew install go llama.cpp`. (An older Go, from 1.21 on, fetches
   1.26.11 by itself on the first build.)
@@ -326,10 +351,47 @@ Report security problems by email, not in an issue: see
 [SECURITY.md](SECURITY.md). Please follow the
 [code of conduct](CODE_OF_CONDUCT.md).
 
+## AI Hub Enterprise
+
+Want AI Hub in your company? **AI Hub Enterprise** is AI Hub for businesses,
+from the team that builds it:
+
+- a commercial licence, to use it at work and in your products;
+- what a company needs on top of the home edition, such as sign-in with your
+  company accounts (SSO), and organizations and teams kept apart;
+- help setting it up on your own servers, and support from Tokenetic.
+
+Write to
+[support@tokenetic.ai](mailto:support@tokenetic.ai?subject=AI%20Hub%20Enterprise)
+to talk about it.
+
+## About Tokenetic AI
+
+AI Hub is made by [Tokenetic AI](https://tokenetic.ai), in Vancouver, Canada.
+Tokenetic takes AI from analysis to production: it maps business processes,
+selects and evaluates the right models, builds the training data,
+fine-tunes, benchmarks and deploys them on infrastructure you control.
+
+- **[Tokenetic AI Cloud](https://app.tokenetic.ai/)**: large models with one
+  API key, in AI Hub's chat or in your own apps.
+- **[AI Hub Enterprise](#ai-hub-enterprise)**: AI Hub for companies.
+- **AI for your business**: from choosing the right model to fine-tuning it
+  and running it on your own servers. Write to
+  [support@tokenetic.ai](mailto:support@tokenetic.ai).
+
+Follow Tokenetic: [website](https://tokenetic.ai) ·
+[GitHub](https://github.com/tokenetic-ai) ·
+[Hugging Face](https://huggingface.co/Tokenetic-AI) ·
+[X](https://x.com/tokenetic_ai)
+
 ## License
 
-Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
-Noncommercial use is free. For commercial licensing, contact
+AI Hub is free for noncommercial use under the
+[PolyForm Noncommercial License 1.0.0](LICENSE.md): at home and for personal
+projects, study and research, and by charities, schools, public research and
+government organizations. Any commercial use, such as running it for a
+business or as part of a paid product or service, needs a commercial licence
+from Tokenetic AI: see [AI Hub Enterprise](#ai-hub-enterprise), or write to
 [support@tokenetic.ai](mailto:support@tokenetic.ai).
 
 AI Hub includes open-source software that keeps its own licences: see

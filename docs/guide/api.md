@@ -1,5 +1,8 @@
 # OpenAI-compatible API
 
+Use the AI on your AI Hub from other apps and tools, as if it were OpenAI.
+This page is for people who connect apps or write code.
+
 Apps that speak the OpenAI API (the OpenAI SDKs, Open WebUI, LibreChat,
 opencode, aider, Codex CLI, n8n...) use AI Hub as their server: set the
 base URL to `http://<host>:8080/v1` (apps given the URL without `/v1` work
@@ -242,3 +245,8 @@ to 25 MB, as at OpenAI.
 **ffmpeg** (optional, `apt install ffmpeg`) is found on `PATH`. Without it
 speech answers WAV for every format (MP3, the default, included) and ignores
 `speed`.
+
+---
+
+AI Hub is made by [Tokenetic AI](https://tokenetic.ai). Using it in a
+company? See [AI Hub Enterprise](../../README.md#ai-hub-enterprise).

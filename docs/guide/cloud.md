@@ -1,9 +1,12 @@
 # Cloud models
 
-Next to the models on your own server, a chat can use the models of the
-**Tokenetic AI Cloud** (an OpenAI-compatible API that follows OpenRouter's):
-one API key for the whole server, set by an admin; which accounts and which
-models; a token limit per account and one for the server.
+For questions your own computer can't handle well, a chat can use large
+models from the **[Tokenetic AI Cloud](https://app.tokenetic.ai/)**, next to
+the models on your own server. An admin sets one API key for the whole
+server and chooses which family members may use which models, with a token
+limit for each person and one for the server. Chats on your own models
+never leave your machine. (The cloud is an OpenAI-compatible API that
+follows OpenRouter's.)
 
 ## Connect
 
@@ -101,3 +104,8 @@ Any server with OpenRouter's API works as `base_url` (OpenRouter itself:
 - When the cloud refuses a request the reply says why in a fixed sentence
   (out of credit, key not accepted, busy, context too long); the cloud's own
   error text is written to the server's log.
+
+---
+
+AI Hub is made by [Tokenetic AI](https://tokenetic.ai). Using it in a
+company? See [AI Hub Enterprise](../../README.md#ai-hub-enterprise).

@@ -345,3 +345,8 @@ scores and the reranker's scores for the expected passages and for the
 others, and the best score of each question without an answer, with what a
 floor at each level would keep and drop: the data for setting the presets'
 floors.
+
+---
+
+AI Hub is made by [Tokenetic AI](https://tokenetic.ai). Using it in a
+company? See [AI Hub Enterprise](../../README.md#ai-hub-enterprise).

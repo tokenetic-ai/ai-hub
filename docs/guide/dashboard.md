@@ -1,5 +1,8 @@
 # Dashboard and GPU stats
 
+See at a glance what your AI server is doing: how many questions it
+answered, how fast, and how hard the graphics card is working.
+
 ## Dashboard
 
 The Dashboard (the first page; the app reopens the page you used last) shows
@@ -45,3 +48,8 @@ page and in a strip above every chat. They come from `rocm-smi` (AMD) or `nvidia
 `gpu_backend: vulkan` AI Hub uses whichever of the two is installed and
 numbers cards by PCI bus, the order Vulkan uses. On macOS (`metal`) it reads GPU
 load from `ioreg`; macOS doesn't expose GPU temperature without root.
+
+---
+
+AI Hub is made by [Tokenetic AI](https://tokenetic.ai). Using it in a
+company? See [AI Hub Enterprise](../../README.md#ai-hub-enterprise).

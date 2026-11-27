@@ -93,3 +93,8 @@ projects.
 
 Accounts are for the page and the chat; `/v1` keeps its API keys, which only
 admins add (Settings → OpenAI API).
+
+---
+
+AI Hub is made by [Tokenetic AI](https://tokenetic.ai). Using it in a
+company? See [AI Hub Enterprise](../../README.md#ai-hub-enterprise).

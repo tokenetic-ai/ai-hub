@@ -1,5 +1,7 @@
 # MCP servers
 
+An advanced feature, for those who like to tinker: most homes don't need it.
+
 [MCP](https://modelcontextprotocol.io) servers give models tools: files,
 GitHub, databases, other services. AI Hub connects to the servers set in
 Settings → MCP servers (or listed in `config.yaml`) and shows each one there: its
@@ -134,3 +136,8 @@ only some. The number on the button is how many tools the chat sends.
   calls, failures, denials and average time since the start. Failed and
   denied calls go to the activity feed with the server and tool, never the
   arguments.
+
+---
+
+AI Hub is made by [Tokenetic AI](https://tokenetic.ai). Using it in a
+company? See [AI Hub Enterprise](../../README.md#ai-hub-enterprise).

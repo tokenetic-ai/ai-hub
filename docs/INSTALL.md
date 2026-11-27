@@ -335,3 +335,8 @@ Docker and model lines above, to remove everything.
   service needs `LimitMEMLOCK=infinity`, which `install.sh` writes into it.
   Run `bash install.sh` again, or add it with `sudo systemctl edit ai-hub`
   (`[Service]`, then `LimitMEMLOCK=infinity`) and restart.
+
+---
+
+AI Hub is made by [Tokenetic AI](https://tokenetic.ai). Using it in a
+company? See [AI Hub Enterprise](../README.md#ai-hub-enterprise).

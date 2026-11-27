@@ -82,3 +82,8 @@ How it works:
 - Speed isn't measured yet; the estimate is 2–5 times faster than real time
   on a GPU. Read aloud is set in Settings, Add-ons; changing the audio.cpp
   program asks for the admin's password again, since AI Hub runs it.
+
+---
+
+AI Hub is made by [Tokenetic AI](https://tokenetic.ai). Using it in a
+company? See [AI Hub Enterprise](../../README.md#ai-hub-enterprise).

@@ -1,6 +1,10 @@
 # Chat
 
-History, folders, formulas and diagrams, chat settings, attached files and documents (Tika), the image reader.
+Talk with your AI like in any chat app. Conversations are saved and can be
+sorted into folders, a reply keeps going if you close the tab, and you can
+attach files and pictures. This page covers the chat history, folders,
+formulas and diagrams, chat settings, attached files and documents (Tika),
+and the image reader.
 
 ## Chat history
 
@@ -211,3 +215,8 @@ How it works:
 - The image reader is set in Settings, Add-ons, and applies after Restart AI
   Hub. Its `extra_args` (in the file) are its own: the global `extra_args`
   don't apply to it.
+
+---
+
+AI Hub is made by [Tokenetic AI](https://tokenetic.ai). Using it in a
+company? See [AI Hub Enterprise](../../README.md#ai-hub-enterprise).

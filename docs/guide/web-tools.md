@@ -1,6 +1,10 @@
 # Web search and reading pages
 
-The chat tools `web_search` and `fetch_url` (the `web_tools` section).
+The AI can search the internet and open web pages while it answers, then
+tell you where it found things. Reading the pages you give it is on from the
+start; web search needs SearXNG, a free search program that AI Hub can start
+for you with Docker. For the technically minded: these are the chat tools
+`web_search` and `fetch_url`, in the `web_tools` section.
 
 ## Web search in the chat
 
@@ -282,3 +286,8 @@ crawler:                  # also in Settings → Web tools; all off by default
   host_rps: 1
   cache_ttl: 30m
 ```
+
+---
+
+AI Hub is made by [Tokenetic AI](https://tokenetic.ai). Using it in a
+company? See [AI Hub Enterprise](../../README.md#ai-hub-enterprise).
