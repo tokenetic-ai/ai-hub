@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en" data-v="{{.V}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI Hub">
+<title>AI Hub</title>
+<link rel="icon" type="image/svg+xml" href="/static/icon.svg?v={{.V}}">
+<link rel="apple-touch-icon" href="/static/icon-180.png?v={{.V}}">
+<link rel="manifest" href="/static/manifest.webmanifest?v={{.V}}">
+<link rel="preload" href="/static/fonts/IBMPlexSans-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/app.css?v={{.V}}">
+<script src="/static/theme.js?v={{.V}}"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-hub" viewBox="0 0 32 32"><circle cx="16" cy="16" r="10.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="16" cy="16" r="5"/><circle cx="16" cy="5.5" r="3.6"/><circle cx="25.09" cy="21.25" r="3.6"/><circle cx="6.91" cy="21.25" r="3.6"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><path d="m7 11 2-2-2-2M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-temp" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.77.04"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21M22 21H7M5 11l9 9"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-drive" viewBox="0 0 24 24"><path d="M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01"/></symbol>
+  <symbol id="i-boot" viewBox="0 0 24 24"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.77.04"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></symbol>
+  <symbol id="i-chevl" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chevr" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6M19.4 18.4a9 9 0 0 0 0-12.8"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.13 1.58a.5.5 0 0 1 0 .96l-6.13 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/><path d="M20 3v4M22 5h-4M4 17v2M5 18H3"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5M21 12H9M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6M9 13h6"/></symbol>
+  <symbol id="i-folder-minus" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M9 13h6"/></symbol>
+  <symbol id="i-files" viewBox="0 0 24 24"><path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8Z"/><path d="M15 2v4a2 2 0 0 0 2 2h4M5 7v12a2 2 0 0 0 2 2h9"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol>
+</svg>
+
+<div class="auth" id="auth" hidden>
+  <form class="auth-card" id="auth-form">
+    <span class="brand-mark"><svg><use href="#i-hub"/></svg></span>
+    <h1>Sign in</h1>
+    <p class="auth-sub">AI Hub on <span id="auth-host"></span></p>
+    <div class="auth-fields">
+      <div class="field"><label for="auth-name">Name</label><input class="input" id="auth-name" name="username" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+      <div class="field"><label for="auth-pw">Password</label><input class="input" id="auth-pw" name="password" type="password" autocomplete="current-password"></div>
+    </div>
+    <div class="r-error" id="auth-err" hidden><svg class="i i-sm"><use href="#i-alert"/></svg><span></span></div>
+    <button class="btn btn-primary" id="auth-go" type="submit">Sign in</button>
+    <p class="hint auth-hint">Forgot your password? An admin can set a new one.</p>
+  </form>
+  <form class="auth-card" id="setup-form" hidden>
+    <span class="brand-mark"><svg><use href="#i-hub"/></svg></span>
+    <h1>Welcome to AI Hub</h1>
+    <p class="auth-sub">Create the admin account. With it you add models and the accounts your family signs in with.</p>
+    <div class="auth-fields">
+      <div class="field"><label for="setup-name">Your name</label><input class="input" id="setup-name" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="admin"></div>
+      <div class="field"><label for="setup-pw">Password</label><input class="input" id="setup-pw" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters"></div>
+      <div class="field"><label for="setup-again">Password again</label><input class="input" id="setup-again" type="password" autocomplete="new-password"></div>
+    </div>
+    <div class="r-error" id="setup-err" hidden><svg class="i i-sm"><use href="#i-alert"/></svg><span></span></div>
+    <button class="btn btn-primary" id="setup-go" type="submit">Create admin account</button>
+    <p class="hint auth-hint">Only admins change models and settings. Everyone else just chats.</p>
+  </form>
+</div>
+
+<div class="app">
+<script src="/static/sidebar.js?v={{.V}}"></script>
+  <aside class="sidebar" aria-label="Main">
+    <div class="brand">
+      <span class="brand-mark"><svg><use href="#i-hub"/></svg></span>
+      <span class="brand-name">AI Hub</span>
+    </div>
+    <nav class="nav" id="side-nav">
+      <button class="nav-item admin-only" data-page="dashboard" data-tip="Dashboard"><svg class="i"><use href="#i-dash"/></svg><span class="lbl">Dashboard</span></button>
+      <button class="nav-item" data-page="chat" data-tip="Chat"><svg class="i"><use href="#i-chat"/></svg><span class="lbl">Chat</span></button>
+      <button class="nav-item docs-only" data-page="docs" data-tip="Docs" hidden><svg class="i"><use href="#i-files"/></svg><span class="lbl">Docs</span></button>
+      <button class="nav-item admin-only" data-page="instances" data-tip="Instances"><svg class="i"><use href="#i-server"/></svg><span class="lbl">Instances</span><span class="count" id="nav-count-inst"></span></button>
+      <button class="nav-item admin-only" data-page="models" data-tip="Models"><svg class="i"><use href="#i-box"/></svg><span class="lbl">Models</span><span class="nav-dot" id="nav-dl-dot" hidden></span></button>
+      <button class="nav-item admin-only" data-page="config" data-tip="Settings"><svg class="i"><use href="#i-sliders"/></svg><span class="lbl">Settings</span></button>
+    </nav>
+    <div class="side-foot">
+      <button class="sb-toggle" id="sb-toggle" data-tip="Expand sidebar" aria-label="Collapse sidebar"><svg class="i"><use href="#i-panel"/></svg><span class="lbl">Collapse</span><kbd id="kbd-b">⌘B</kbd></button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="brand-mark"><svg><use href="#i-hub"/></svg></span>
+      <div class="topbar-actions">
+        <div class="api admin-only" id="api-chip">
+          <button class="api-main" id="api-open" aria-haspopup="dialog" aria-label="API addresses for other apps"><span class="api-label">OpenAI API</span><span class="api-url" id="api-url"><span class="scheme">http://</span>…/v1</span><svg class="i"><use href="#i-chev"/></svg></button>
+          <button class="icon-btn api-copy" data-copy="" aria-label="Copy API address" title="Copy API address"><svg class="i i-sm"><use href="#i-copy"/></svg></button>
+        </div>
+        <button class="icon-btn cloud-btn" id="cloud-btn" aria-haspopup="dialog" aria-label="Tokenetic AI Cloud" title="Tokenetic AI Cloud" hidden><svg class="i"><use href="#i-cloud"/></svg><span class="cloud-dot" hidden></span></button>
+        <button class="icon-btn" id="theme-btn" aria-label="Switch to light theme"><svg class="i"><use href="#i-sun"/></svg></button>
+        <button class="icon-btn" id="acct-btn" aria-haspopup="menu" aria-label="Account" hidden><svg class="i"><use href="#i-user"/></svg></button>
+      </div>
+    </header>
+
+    <main class="content" id="content">
+      <div class="restart-bar" id="restart-bar" role="status" hidden>
+        <svg class="i"><use href="#i-restart"/></svg>
+        <div class="grow"><b>Settings saved.</b> <span id="restart-bar-text">Some changes apply after AI Hub restarts.</span></div>
+        <button class="btn btn-sm btn-primary" type="button" id="restart-btn">Restart AI Hub</button>
+      </div>
+      <!-- ============ DASHBOARD ============ -->
+      <section class="page" id="page-dashboard" aria-labelledby="h-dash">
+        <div class="page-head">
+          <div>
+            <h1 id="h-dash">Dashboard</h1>
+            <div class="page-sub" id="dash-sub"></div>
+          </div>
+          <div class="seg" id="dash-range" role="group" aria-label="Time range">
+            <button type="button" data-range="1h">1 h</button><button type="button" data-range="24h">24 h</button><button type="button" data-range="7d">7 days</button><button type="button" data-range="30d">30 days</button><button type="button" data-range="all">All</button>
+          </div>
+        </div>
+        <div id="dash-body">
+          <div class="kpis" id="dash-kpis"></div>
+          <div class="dash-grid">
+            <section class="panel dash-wide" aria-labelledby="h-traffic"><div class="panel-head"><h2 id="h-traffic">Requests</h2><span class="sub" id="traffic-sub"></span></div><div class="panel-body" id="dash-traffic"></div></section>
+            <section class="panel" aria-labelledby="h-tput"><div class="panel-head"><h2 id="h-tput">Throughput</h2><span class="sub">Tokens per second, averaged over each step</span></div><div class="panel-body" id="dash-tput"></div></section>
+            <section class="panel" aria-labelledby="h-lat"><div class="panel-head"><h2 id="h-lat">Latency</h2><span class="sub">Time to first token of streamed replies</span></div><div class="panel-body" id="dash-lat"></div></section>
+            <section class="panel dash-wide" aria-labelledby="h-dmodels"><div class="panel-head"><h2 id="h-dmodels">Models</h2><span class="sub" id="dmodels-sub"></span></div><div class="panel-body flush" id="dash-models"></div></section>
+            <section class="panel dash-wide" aria-labelledby="h-dgpus"><div class="panel-head"><h2 id="h-dgpus">GPUs</h2><span class="sub" id="dgpus-sub"></span><div class="seg seg-sm" id="gpu-metric" role="group" aria-label="GPU chart shows"><button type="button" data-m="util">Load</button><button type="button" data-m="mem">VRAM</button><button type="button" data-m="temp">Temperature</button><button type="button" data-m="power">Power</button></div></div><div class="panel-body" id="dash-gpus"></div></section>
+            <section class="panel" aria-labelledby="h-dapi"><div class="panel-head"><h2 id="h-dapi">API and internet</h2><span class="sub" id="dapi-sub"></span></div><div class="panel-body" id="dash-api"></div></section>
+            <section class="panel" aria-labelledby="h-dend"><div class="panel-head"><h2 id="h-dend">Endpoints</h2><span class="sub">What the requests asked for</span></div><div class="panel-body flush" id="dash-end"></div></section>
+            <section class="panel" aria-labelledby="h-devents"><div class="panel-head"><h2 id="h-devents">Activity</h2><span class="sub">Errors, crashes, restarts and changes</span></div><div class="panel-body flush" id="dash-events"></div></section>
+            <section class="panel" aria-labelledby="h-dstore"><div class="panel-head"><h2 id="h-dstore">Storage</h2><span class="sub">Disks, models and the chat database</span></div><div class="panel-body" id="dash-store"></div></section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ INSTANCES ============ -->
+      <section class="page" id="page-instances" aria-labelledby="h-inst">
+        <div class="page-head">
+          <div>
+            <h1 id="h-inst">Instances</h1>
+            <div class="page-sub" id="inst-summary"></div>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-sm bulk-inline" data-bulk="start"><svg class="i i-sm"><use href="#i-play"/></svg>Start all</button>
+            <button class="btn btn-sm bulk-inline" data-bulk="restart"><svg class="i i-sm"><use href="#i-restart"/></svg>Restart all</button>
+            <button class="btn btn-sm btn-danger bulk-inline" data-bulk="stop"><svg class="i i-sm"><use href="#i-stop"/></svg>Stop all</button>
+            <button class="btn btn-primary" id="add-inst-btn"><svg class="i i-sm"><use href="#i-plus"/></svg>Add instance</button>
+            <button class="btn bulk-menu" id="bulk-menu-btn" aria-haspopup="menu"><svg class="i i-sm"><use href="#i-more"/></svg>All</button>
+          </div>
+        </div>
+
+        <div class="section-title" id="gpu-title" style="margin-top:4px">
+          <h2>GPUs</h2>
+          <span class="sub" id="gpu-sub"></span>
+        </div>
+        <div class="rack" id="rack">
+          <div class="bays" id="bays"></div>
+          <div class="rack-dots" id="rack-dots"></div>
+        </div>
+
+        <div class="section-title">
+          <h2>Configured instances</h2>
+          <span class="sub" id="roster-sub"></span>
+        </div>
+        <div class="panel roster">
+          <div class="r-head" aria-hidden="true">
+            <span>Instance</span><span>GPUs</span><span style="text-align:left">Status</span><span>Generation</span><span>Prompt</span><span>KV cache</span><span></span>
+          </div>
+          <div id="roster"></div>
+        </div>
+      </section>
+
+      <!-- ============ MODELS ============ -->
+      <section class="page" id="page-models" aria-labelledby="h-models">
+        <div class="page-head">
+          <div>
+            <h1 id="h-models">Models</h1>
+            <div class="page-sub"><span class="tag"><svg class="i i-sm"><use href="#i-drive"/></svg><span id="disk-sum"></span></span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Download from Hugging Face</h2><span class="sub">GGUF repos only</span></div>
+          <div class="panel-body">
+            <div class="dl-grid">
+              <div class="field">
+                <label for="dl-repo">Repository</label>
+                <div class="input-wrap">
+                  <svg class="i i-sm"><use href="#i-search"/></svg>
+                  <input class="input mono" id="dl-repo" placeholder="owner/model-GGUF, e.g. unsloth/Qwen3-0.6B-GGUF" autocomplete="off" spellcheck="false">
+                </div>
+              </div>
+              <button class="btn" id="dl-find">Find quants</button>
+            </div>
+            <div class="quants" id="quants" role="group" aria-label="Quantization"></div>
+            <div class="dl-foot">
+              <span class="hint">Saves to <span class="mono" id="cache-dir">…</span></span>
+              <button class="btn btn-primary" id="dl-start" disabled><svg class="i i-sm"><use href="#i-download"/></svg><span id="dl-start-lbl">Download</span></button>
+            </div>
+            <div class="job" id="job" hidden>
+              <div class="job-top">
+                <span class="job-name" id="job-name"></span>
+                <span class="pill st-downloading" id="job-pill"><span class="dot"></span><span>Downloading</span></span>
+                <span style="flex:1"></span>
+                <button class="btn btn-sm btn-ghost" id="job-log-btn" aria-expanded="false">Show log</button>
+                <button class="btn btn-sm btn-danger" id="job-stop"><svg class="i i-sm"><use href="#i-stop"/></svg>Stop</button>
+              </div>
+              <div class="progress" id="job-progress"><i style="width:0%"></i></div>
+              <div class="job-stats"><span id="job-bytes"></span><span id="job-elapsed"></span></div>
+              <div class="job-log" id="job-log" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title">
+          <h2>On disk</h2>
+          <span class="sub" id="lib-sub"></span>
+          <div class="right lib-tools">
+            <div class="input-wrap"><svg class="i i-sm"><use href="#i-search"/></svg><input class="input" id="lib-filter" placeholder="Filter models" style="height:34px;min-width:200px"></div>
+          </div>
+        </div>
+        <div class="panel disks" id="disks" hidden></div>
+        <div class="panel" id="lib"></div>
+      </section>
+      <!-- ============ DOCS ============ -->
+      <section class="page" id="page-docs" aria-labelledby="h-docs">
+        <div class="page-head">
+          <div>
+            <h1 id="h-docs">Docs</h1>
+            <div class="page-sub" id="docs-sub">Projects of documents to chat with</div>
+          </div>
+          <button class="btn btn-primary" id="new-project"><svg class="i i-sm"><use href="#i-plus"/></svg>New project</button>
+        </div>
+        <div class="proj-grid" id="proj-grid"></div>
+        <div class="docs-index admin-only" id="docs-index" hidden></div>
+      </section>
+
+      <!-- ============ CHAT ============ -->
+      <section class="page" id="page-chat" aria-label="Chat">
+        <div class="proj-bar" id="proj-bar" hidden>
+          <button class="icon-btn" id="pb-back" aria-label="Back to Docs" title="Back to Docs"><svg class="i"><use href="#i-chevl"/></svg></button>
+          <span class="pb-name" id="pb-name"></span>
+          <div class="seg seg-sm" role="group" aria-label="Show">
+            <button type="button" data-ptab="sources" aria-pressed="false">Sources</button>
+            <button type="button" data-ptab="chat" aria-pressed="true">Chat</button>
+          </div>
+        </div>
+        <div class="chat-shell" id="chat-shell">
+          <aside class="hist" id="hist" aria-label="Chat history">
+            <div class="proj-panel" id="proj-panel" aria-label="Project" hidden>
+              <div class="pp-head">
+                <button class="pp-back" id="pp-back" type="button"><svg class="i i-sm"><use href="#i-chevl"/></svg>Docs</button>
+                <div class="pp-title"><h2 id="pp-name"></h2><button class="icon-btn" id="pp-more" aria-label="Project actions" aria-haspopup="menu"><svg class="i"><use href="#i-more"/></svg></button></div>
+                <div class="pp-sub" id="pp-sub"></div>
+              </div>
+              <div class="pp-body" id="pp-body">
+                <section class="pp-sec" aria-labelledby="pp-chats-h">
+                  <div class="pp-sec-head"><h3 id="pp-chats-h">Chats</h3><button class="btn btn-sm" id="pp-newchat" type="button"><svg class="i i-sm"><use href="#i-pencil"/></svg>New chat</button></div>
+                  <div class="pp-chats" id="pp-chats"></div>
+                </section>
+                <section class="pp-sec" aria-labelledby="pp-src-h">
+                  <div class="pp-sec-head"><h3 id="pp-src-h">Sources<span class="n" id="pp-src-n"></span></h3><label class="pp-all" id="pp-all-l" hidden><input type="checkbox" id="pp-all">All</label></div>
+                  <div class="pp-fit" id="pp-fit" hidden></div>
+                  <div class="pp-ctx" id="pp-ctx" hidden></div>
+                  <label class="pp-drop" id="pp-drop" for="pp-file"><svg class="i"><use href="#i-upload"/></svg><span><b>Drop files here</b> or <u>choose files</u></span><small id="pp-drop-hint">PDF, Word, Excel, PowerPoint, text, Markdown, HTML, code</small></label>
+                  <input type="file" id="pp-file" multiple hidden>
+                  <div class="pp-src" id="pp-src"></div>
+                </section>
+              </div>
+            </div>
+            <div class="hist-top">
+              <button class="btn btn-primary" id="new-chat"><svg class="i i-sm"><use href="#i-pencil"/></svg>New chat<span class="kbd" id="kbd-new">⌘⇧O</span></button>
+              <div class="hist-search">
+                <div class="input-wrap"><svg class="i i-sm"><use href="#i-search"/></svg><input class="input" id="hist-q" placeholder="Search chats" autocomplete="off" style="height:34px" aria-label="Search chats"></div>
+                <button class="icon-btn" id="new-folder" aria-label="New folder" title="New folder"><svg class="i"><use href="#i-folder-plus"/></svg></button>
+              </div>
+            </div>
+            <div class="hist-list" id="hist-list"></div>
+            <div class="hist-foot"><span><span class="kbd" id="kbd-k">⌘K</span>Search</span><span><span class="kbd">Esc</span>Stop reply</span><span><span class="kbd">↑</span>Edit last</span></div>
+          </aside>
+
+          <div class="conv" id="conv">
+            <div class="conv-head">
+              <button class="icon-btn" id="hist-toggle" aria-label="Show chat history" aria-pressed="true" title="Chat history"><svg class="i"><use href="#i-panel"/></svg></button>
+              <button class="model-btn" id="model-btn" aria-haspopup="listbox"><span class="dot"></span><svg class="i i-sm cloud-ic" hidden><use href="#i-cloud"/></svg><span class="nm"></span><span class="chip quant"></span><svg class="i"><use href="#i-chev"/></svg></button>
+              <button class="gstrip" id="gstrip" aria-haspopup="dialog" hidden></button>
+              <span class="conv-gap"></span>
+              <span class="ctx" id="ctx" title="Context window used by this chat"><span class="ring" id="ctx-ring" style="--p:0"></span><span class="ctx-text" id="ctx-text"></span></span>
+              <button class="icon-btn" id="params-toggle" aria-label="Chat settings" aria-pressed="false" title="Chat settings"><svg class="i"><use href="#i-tune"/></svg></button>
+              <button class="icon-btn conv-more" id="conv-more" aria-label="Chat actions" aria-haspopup="menu"><svg class="i"><use href="#i-more"/></svg></button>
+              <button class="icon-btn newchat-m" id="new-chat-m" aria-label="New chat"><svg class="i"><use href="#i-pencil"/></svg></button>
+            </div>
+            <div class="scroller" id="scroller"><div class="thread-col" id="thread"></div></div>
+            <button class="jump" id="jump" aria-label="Scroll to latest"><svg class="i"><use href="#i-chev"/></svg></button>
+            <form class="composer" id="composer">
+              <div class="composer-inner">
+                <div class="composer-box">
+                  <div class="att-row" id="att-row"></div>
+                  <div class="att-warn" id="att-warn" hidden></div>
+                  <div class="att-warn" id="comp-warn" hidden></div>
+                  <div class="comp-cloud" id="comp-cloud" hidden></div>
+                  <label for="chat-input" class="sr-only">Message</label>
+                  <textarea id="chat-input" rows="1" placeholder="Message"></textarea>
+                  <div class="comp-bar">
+                    <label class="icon-btn" for="att-file" title="Attach images, documents or text files" aria-label="Attach files"><svg class="i"><use href="#i-clip"/></svg></label>
+                    <input type="file" id="att-file" multiple hidden>
+                    <button type="button" class="think-toggle" id="think-toggle" aria-pressed="true" title="Let the model reason before answering, for models that support it"><svg class="i i-sm"><use href="#i-bulb"/></svg>Thinking</button>
+                    <span class="tool-toggles" id="tool-toggles" hidden></span>
+                    <label class="size-pick" id="size-pick" hidden title="Size of the image to make"><svg class="i i-sm"><use href="#i-image"/></svg><span class="sr-only">Image size</span>
+                      <select id="img-size">
+                        <option value="1024x1024">1024 × 1024</option>
+                        <option value="1152x896">1152 × 896</option>
+                        <option value="896x1152">896 × 1152</option>
+                        <option value="1344x768">1344 × 768</option>
+                        <option value="768x1344">768 × 1344</option>
+                        <option value="768x768">768 × 768</option>
+                        <option value="512x512">512 × 512</option>
+                      </select></label>
+                    <button type="button" class="size-pick lora-chip" id="lora-chip" hidden title="LoRAs: styles and skills added to the image model"><svg class="i i-sm"><use href="#i-layers"/></svg><span id="lora-chip-text">LoRA</span></button>
+                    <button type="button" class="size-pick enhance-btn" id="enhance-btn" hidden><svg class="i i-sm"><use href="#i-sparkle"/></svg><span id="enhance-text">Enhance</span></button>
+                    <span class="grow"></span>
+                    <button class="send" id="send" type="submit" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></button>
+                  </div>
+                </div>
+                <div class="composer-hint">Enter sends, Shift+Enter adds a line. Drop or paste files to attach them.</div>
+              </div>
+            </form>
+            <div class="drop">Drop files to attach</div>
+          </div>
+
+          <aside class="params" id="params" aria-label="Chat settings">
+            <div class="grab"></div>
+            <div class="params-head"><h2>Chat settings</h2><button class="icon-btn" id="params-close" aria-label="Close chat settings"><svg class="i"><use href="#i-x"/></svg></button></div>
+            <div class="params-body" id="params-body">
+              <p class="hint params-note">Only for this chat, from the next message on. Empty fields follow the <a href="#s-chat" id="p-gen-link">general chat settings</a>.</p>
+              <div id="lora-prefs" hidden>
+                <h3>LoRAs</h3>
+                <div class="lora-list" id="lora-list"></div>
+                <select class="select" id="lora-add" aria-label="Add a LoRA"></select>
+                <span class="hint" id="lora-hint"></span>
+              </div>
+              <div class="field">
+                <label for="p-sys">System prompt</label>
+                <div class="gen-sys" id="p-gsys" hidden>
+                  <div class="toggle-row"><div class="label" id="p-gsys-label">Start with the general prompt</div><label class="switch"><input type="checkbox" id="p-gsys-on" aria-labelledby="p-gsys-label"><span></span></label></div>
+                  <div class="gen-sys-text" id="p-gsys-text"></div>
+                </div>
+                <textarea class="textarea" id="p-sys" rows="4" placeholder="Only for this chat, e.g. You are a careful editor."></textarea>
+                <span class="hint" id="p-sys-hint"></span>
+              </div>
+              <div class="tech">
+              <h3>Sampling</h3>
+              <div class="slider-field"><label for="p-temp">Temperature<span class="hint">Higher is more varied</span></label><input type="range" id="p-temp-r" min="0" max="2" step="0.05" aria-label="Temperature slider"><input class="input num" id="p-temp" inputmode="decimal"></div>
+              <div class="slider-field"><label for="p-topp">Top P</label><input type="range" id="p-topp-r" min="0" max="1" step="0.01" aria-label="Top P slider"><input class="input num" id="p-topp" inputmode="decimal"></div>
+              <div class="slider-field"><label for="p-minp">Min P</label><input type="range" id="p-minp-r" min="0" max="0.5" step="0.01" aria-label="Min P slider"><input class="input num" id="p-minp" inputmode="decimal"></div>
+              <div class="grid-2" style="gap:12px">
+                <div class="field"><label for="p-topk">Top K</label><input class="input num" id="p-topk" inputmode="numeric"></div>
+                <div class="field"><label for="p-rep">Repeat penalty</label><input class="input num" id="p-rep" inputmode="decimal"></div>
+                <div class="field"><label for="p-max">Max reply tokens</label><input class="input num" id="p-max" inputmode="numeric" placeholder="No limit"></div>
+                <div class="field"><label for="p-seed">Seed</label><input class="input num" id="p-seed" inputmode="numeric" placeholder="Random"></div>
+              </div>
+              </div>
+              <div id="speech-prefs" hidden>
+                <h3>Read aloud</h3>
+                <div class="field"><label for="p-voice">Voice</label><select class="select" id="p-voice"></select><span class="hint" id="p-voice-hint"></span></div>
+                <div class="field"><label for="p-vlang">Language</label><select class="select" id="p-vlang"></select></div>
+              </div>
+              <div class="tech">
+              <h3>This chat</h3>
+              <dl class="kvlist" id="stats-total"></dl>
+              </div>
+            </div>
+            <div class="params-foot">
+              <div class="params-pending" id="p-pending" hidden>Not applied yet. Apply them to use them from the next message.</div>
+              <button class="btn btn-ghost" id="p-reset" title="Clear this chat's sampling values, so it follows the general chat settings">Reset</button>
+              <button class="btn btn-ghost" id="p-discard" hidden>Discard</button>
+              <button class="btn btn-primary" id="p-apply" disabled>Apply</button>
+            </div>
+          </aside>
+          <div class="chat-scrim" id="chat-scrim"></div>
+        </div>
+      </section>
+
+      <!-- ============ SETTINGS ============ -->
+      <section class="page" id="page-config" aria-labelledby="h-set">
+        <div class="page-head"><div><h1 id="h-set">Settings</h1></div>
+          <label class="adv-toggle"><span class="switch"><input type="checkbox" id="adv-toggle"><span></span></span>Advanced</label></div>
+        <div class="set-layout">
+          <nav class="set-nav" id="set-nav" aria-label="Settings sections">
+            <a href="#s-chat" class="on">Chat</a>
+            <a href="#s-users">Users</a>
+            <a href="#s-docs">Add-ons</a>
+            <a href="#s-web">Web tools</a>
+            <a href="#s-api">OpenAI API</a>
+            <a href="#s-public">Network and internet</a>
+            <a href="#s-mcp">MCP servers</a>
+            <a href="#s-system" class="adv">System</a>
+            <a href="#s-manager" class="adv">Supervisor</a>
+            <a href="#s-backend" class="adv">GPU backend</a>
+            <a href="#s-defaults" class="adv">Server defaults</a>
+            <a href="#s-ondemand" class="adv">Load on request</a>
+            <a href="#s-ram" class="adv">Keep models in RAM</a>
+            <a href="#s-file" class="adv">Config file</a>
+            <a href="#s-about">About</a>
+          </nav>
+          <div>
+            <div class="set-sections" id="set-form">
+              <section class="panel set-section" id="s-chat">
+                <div class="panel-head"><h2>Chat</h2><span class="sub">Every chat uses these unless its own Chat settings change them</span></div>
+                <div class="panel-body">
+                  <div class="field">
+                    <label for="s-cmodel">Model for new chats</label>
+                    <select class="select" id="s-cmodel"></select>
+                    <span class="hint">New chats start with it, for everyone who hasn't picked another model. When it isn't running, they get the first one that is.</span>
+                  </div>
+                  <div class="field">
+                    <label for="s-csys">General system prompt</label>
+                    <textarea class="textarea" id="s-csys" rows="5" placeholder="For example: Answer in the language of the question. Be concise."></textarea>
+                    <span class="hint">Sent at the start of every chat, before the chat's own system prompt. A chat can leave it out in its Chat settings. Apps using /v1 send their own prompts and don't get this one.</span>
+                  </div>
+                  <div class="grid-3">
+                    <div class="field"><label for="s-ctemp">Temperature</label><input class="input num" id="s-ctemp" inputmode="decimal" placeholder="Model's own"></div>
+                    <div class="field"><label for="s-ctopp">Top P</label><input class="input num" id="s-ctopp" inputmode="decimal" placeholder="Model's own"></div>
+                    <div class="field"><label for="s-cminp">Min P</label><input class="input num" id="s-cminp" inputmode="decimal" placeholder="Model's own"></div>
+                  </div>
+                  <div class="grid-3">
+                    <div class="field"><label for="s-ctopk">Top K</label><input class="input num" id="s-ctopk" inputmode="numeric" placeholder="Model's own"></div>
+                    <div class="field"><label for="s-crep">Repeat penalty</label><input class="input num" id="s-crep" inputmode="decimal" placeholder="Model's own"></div>
+                    <div class="field"><label for="s-cmax">Max reply tokens</label><input class="input num" id="s-cmax" inputmode="numeric" placeholder="No limit"></div>
+                  </div>
+                  <span class="hint">Leave a field empty to use each instance's own value: llama-server's default, or the flag in the instance's arguments (--temp, --top-p, --min-p, --top-k, --repeat-penalty).</span>
+                  <div class="field">
+                    <label for="s-cfiles">Files each person may keep (MB)</label>
+                    <input class="input num" id="s-cfiles" inputmode="numeric" placeholder="2048 (2 GB)">
+                    <span class="hint">Attachments and pictures in each person's chats, together. When they're full, a message with files is refused until they delete chats with files they don't need.</span>
+                  </div>
+                  <div class="grid-2 stack-sm" id="s-cvoice-row" hidden>
+                    <div class="field"><label for="s-cvoice">Read-aloud voice</label><select class="select" id="s-cvoice"></select></div>
+                    <div class="field"><label for="s-cvlang">Read-aloud language</label><select class="select" id="s-cvlang"></select></div>
+                  </div>
+                  <div class="field" id="s-cweb-row" hidden>
+                    <label for="s-cweb">Web search in new chats</label>
+                    <select class="select" id="s-cweb"><option value="">Off</option><option value="on">On</option></select>
+                    <span class="hint">Whether the composer's Web switch starts on. A chat where someone flips it keeps its own choice.</span>
+                  </div>
+                  <div class="field" id="s-cfetch-row" hidden>
+                    <label for="s-cfetch">Read pages in new chats</label>
+                    <select class="select" id="s-cfetch"><option value="on">On</option><option value="">Off</option></select>
+                    <span class="hint">Whether the composer's Read pages switch starts on, so the model can open the links you give it. A chat where someone flips it keeps its own choice.</span>
+                  </div>
+                  <div class="field" id="s-cmcp-row" hidden>
+                    <span class="label" id="s-cmcp-lbl">MCP servers in new chats</span>
+                    <div class="gpu-pick" id="s-cmcp" role="group" aria-labelledby="s-cmcp-lbl"></div>
+                    <span class="hint">Servers whose tools are on in chats that don't pick their own in the composer's Tools menu. Users only get servers marked users: true.</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel set-section" id="s-users">
+                <div class="panel-head"><h2>Users</h2><span class="sub">Who can sign in, and what they may do</span></div>
+                <div class="panel-body" id="users-info"></div>
+              </section>
+
+              <section class="panel set-section" id="s-docs">
+                <div class="panel-head"><h2>Add-ons</h2><span class="sub">Reading documents and images, making pictures, reading replies aloud</span></div>
+                <div class="panel-body sec-editors" id="ed-addons"></div>
+                <div class="panel-body sec-status" id="docs-info"></div>
+              </section>
+
+              <section class="panel set-section" id="s-web">
+                <div class="panel-head"><h2>Web tools</h2><span class="sub">What the chat's Web and Read pages switches reach, and how each search engine is doing</span></div>
+                <div class="panel-body sec-editors" id="ed-web"></div>
+                <div class="panel-body sec-status" id="web-info"></div>
+              </section>
+
+              <section class="panel set-section" id="s-api">
+                <div class="panel-head"><h2>OpenAI API</h2><span class="sub">How other apps reach the models at /v1</span></div>
+                <div class="panel-body">
+                  <div class="field">
+                    <label id="s-keys-label">API keys</label>
+                    <div class="keys" id="s-keys" role="group" aria-labelledby="s-keys-label"></div>
+                    <div class="keys-actions"><button class="btn btn-sm" id="s-keys-gen" type="button"><svg class="i i-sm"><use href="#i-lock"/></svg>Generate a key</button><button class="btn btn-sm" id="s-keys-add" type="button"><svg class="i i-sm"><use href="#i-plus"/></svg>Add your own key</button></div>
+                    <span class="hint">With keys, apps must send one as <span class="mono">Authorization: Bearer &lt;key&gt;</span> (or x-api-key). Give each person their own key: you see what each one uses, and can remove one without changing the others. Limits are requests per minute, requests at the same time and tokens a day (input and output, until midnight server time; 2M or 500k work); 0 means no limit. A key stops working after its expiry date. Models: pick the ones a key may use, or add a pattern such as qwen*; with none picked it may use every model. Only /v1 takes keys; who may open this dashboard is set under Users. A key shows whole only until it's saved, so copy a new one first; adding a key asks for your password.</span>
+                  </div>
+                  <div class="field">
+                    <label for="s-defmodel">Fallback model</label>
+                    <select class="select mono" id="s-defmodel"></select>
+                    <span class="hint">Answers requests for model names that aren't running here, such as gpt-4o from apps with a fixed model. Off: they get "model not found".</span>
+                  </div>
+                  <div class="field">
+                    <label>Web pages allowed to call the API (CORS)</label>
+                    <div class="args-preview" id="s-cors"></div>
+                    <span class="hint">Change them in Settings, Network and internet. Apps that aren't web pages don't need any.</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel set-section" id="s-public">
+                <div class="panel-head"><h2>Network and internet</h2><span class="sub">Where AI Hub answers, and who outside your network may use the API</span></div>
+                <div class="panel-body sec-editors" id="ed-net"></div>
+                <div class="panel-body sec-status" id="public-info"></div>
+              </section>
+
+              <section class="panel set-section" id="s-mcp">
+                <div class="panel-head"><h2>MCP servers</h2><span class="sub">Tools from other programs and services</span></div>
+                <div class="panel-body sec-editors" id="ed-mcp"></div>
+                <div class="panel-body sec-status" id="mcp-info"></div>
+              </section>
+
+              <section class="panel set-section adv" id="s-system">
+                <div class="panel-head"><h2>System</h2><span class="sub">The program that runs models, the cloud service, secrets and health checks</span></div>
+                <div class="panel-body sec-editors" id="ed-system"></div>
+              </section>
+
+              <section class="panel set-section adv" id="s-manager">
+                <div class="panel-head"><h2>Supervisor</h2><span class="sub">How crashed or stuck instances are handled</span></div>
+                <div class="panel-body">
+                  <div class="field">
+                    <label for="s-bin">llama-server binary</label>
+                    <div class="input-wrap"><div class="input mono" id="s-bin" role="textbox" aria-readonly="true" style="height:auto;min-height:38px;padding:9px 36px 9px 12px;overflow-wrap:anywhere;background:var(--bg-tertiary);color:var(--text-secondary);border-style:dashed"></div><svg class="i i-sm lock"><use href="#i-lock"/></svg></div>
+                    <span class="hint">Change it in System above.</span>
+                  </div>
+                  <div class="grid-3">
+                    <div class="field"><label for="s-delay">Restart delay</label><input class="input mono" id="s-delay"></div>
+                    <div class="field"><label for="s-max">Max restarts</label><input class="input num" id="s-max" inputmode="numeric"><span class="hint">0 means never give up</span></div>
+                    <div class="field"><label for="s-hc">Health check every</label><input class="input mono" id="s-hc"></div>
+                  </div>
+                  <div class="grid-2 stack-sm">
+                    <div class="field"><label for="s-vmargin">VRAM margin (MB)</label><input class="input num" id="s-vmargin" inputmode="numeric"><span class="hint">Kept free on each GPU when checking whether a model fits before it starts. 0 to 8192.</span></div>
+                  </div>
+                  <div class="grid-2 stack-sm">
+                    <div class="field"><label for="s-port">Dashboard port</label><div class="input-wrap"><input class="input num" id="s-port" readonly style="padding-left:12px"><svg class="i i-sm lock"><use href="#i-lock"/></svg></div><span class="hint">Change it in Network and internet</span></div>
+                    <div class="field"><label>API for other apps</label>
+                      <div class="endpoint" style="height:38px;padding:0 4px 0 12px"><span class="endpoint-url" id="set-api-url" style="flex:1"></span><button class="icon-btn" data-copy="" aria-label="Copy API URL" style="width:30px;height:30px"><svg class="i i-sm"><use href="#i-copy"/></svg></button></div>
+                      <span class="hint">Use the instance name as the model id</span></div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel set-section adv" id="s-backend">
+                <div class="panel-head"><h2>GPU backend</h2><span class="sub">Decides which variable pins each instance to its GPUs</span></div>
+                <div class="panel-body">
+                  <div class="backend-opts" role="radiogroup" aria-label="GPU backend">
+                    <label class="backend-opt"><input type="radio" name="backend" value="vulkan"><span><b>AMD Vulkan</b><code>GGML_VK_VISIBLE_DEVICES</code></span></label>
+                    <label class="backend-opt"><input type="radio" name="backend" value="rocm"><span><b>AMD ROCm (HIP)</b><code>HIP_VISIBLE_DEVICES</code></span></label>
+                    <label class="backend-opt"><input type="radio" name="backend" value="rocm_rocr"><span><b>AMD ROCm (ROCR)</b><code>ROCR_VISIBLE_DEVICES</code></span></label>
+                    <label class="backend-opt"><input type="radio" name="backend" value="cuda"><span><b>NVIDIA CUDA</b><code>CUDA_VISIBLE_DEVICES</code></span></label>
+                    <label class="backend-opt"><input type="radio" name="backend" value="metal"><span><b>Apple Metal</b><code>no device variable</code></span></label>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel set-section adv" id="s-defaults">
+                <div class="panel-head"><h2>Server defaults</h2><span class="sub">Every instance gets these unless it overrides them</span></div>
+                <div class="panel-body">
+                  <div class="grid-2 stack-sm">
+                    <div class="field"><label for="s-host">Listen address (--host)</label><input class="input mono" id="s-host"><span class="hint">127.0.0.1, the default, keeps the models on this machine: they're used only through AI Hub. Another address asks for your password, since other machines could then use the models without signing in.</span></div>
+                    <div class="field"><label for="s-ctx">Context length (-c)</label><input class="input num" id="s-ctx" inputmode="numeric"></div>
+                  </div>
+                  <div class="grid-2">
+                    <div class="field"><label for="s-ngl">GPU layers (-ngl)</label><input class="input num" id="s-ngl" inputmode="numeric"><span class="hint">99 offloads every layer</span></div>
+                    <div class="field"><label for="s-mg">Main GPU (-mg)</label><input class="input num" id="s-mg" inputmode="numeric"></div>
+                  </div>
+                  <div class="grid-2">
+                    <div class="field"><label for="s-ctk">KV cache K (-ctk)</label><select class="select mono" id="s-ctk"><option>f16</option><option>q8_0</option><option>q4_0</option><option>q4_1</option><option>iq4_nl</option><option>q5_0</option><option>q5_1</option></select></div>
+                    <div class="field"><label for="s-ctv">KV cache V (-ctv)</label><select class="select mono" id="s-ctv"><option>f16</option><option>q8_0</option><option>q4_0</option><option>q4_1</option><option>iq4_nl</option><option>q5_0</option><option>q5_1</option></select></div>
+                  </div>
+                  <div class="toggle-row">
+                    <div><div class="label" style="color:var(--text-primary)">Apply the model's chat template (--jinja)</div><div class="hint">Needed for tool calling in opencode, aider and similar clients. Restart instances after changing.</div></div>
+                    <label class="switch"><input type="checkbox" id="s-jinja" aria-label="Apply chat template"><span></span></label>
+                  </div>
+                  <div class="field">
+                    <label for="s-lm">Load mode (-lm)</label>
+                    <select class="select mono" id="s-lm" style="max-width:260px"><option value="default">llama.cpp's own (no flag)</option><option value="mmap">mmap</option><option value="none">none</option><option value="dio">dio</option></select>
+                    <span class="hint" id="s-lm-hint">How llama-server reads model files (llama.cpp b10105 and later). The default passes no flag, as before; pick another only after measuring with tools/measure-load.sh. dio reads around the page cache, so models kept in RAM don't load faster with it. An instance can override this.</span>
+                  </div>
+                  <div class="field">
+                    <label for="s-extra">Extra llama-server arguments</label>
+                    <input class="input mono" id="s-extra" spellcheck="false" autocomplete="off">
+                    <div class="args-preview" id="args-preview" aria-label="Parsed arguments"></div>
+                    <span class="hint">Added last, so they win over the defaults above. Quote values with spaces. Changing them asks for your password.</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel set-section adv" id="s-ondemand">
+                <div class="panel-head"><h2>Load on request</h2><span class="sub">Models set to load on request start when they're needed and unload when idle</span></div>
+                <div class="panel-body">
+                  <div class="toggle-row">
+                    <div><div class="label" style="color:var(--text-primary)">Load models on request</div><div class="hint">A chat message or API request for a sleeping model loads it, first unloading idle on-request models on its GPUs if it doesn't fit. Off, on-request models start only by hand.</div></div>
+                    <label class="switch"><input type="checkbox" id="s-od-on" aria-label="Load models on request"><span></span></label>
+                  </div>
+                  <div class="grid-3">
+                    <div class="field"><label for="s-od-idle">Unload when idle for</label><select class="select" id="s-od-idle"></select><span class="hint">Each model can change it in its editor</span></div>
+                    <div class="field"><label for="s-od-timeout">Longest wait</label><input class="input mono" id="s-od-timeout" spellcheck="false" autocomplete="off"><span class="hint">How long a request waits for its model to load: 10s to 1h</span></div>
+                    <div class="field"><label for="s-od-keep">Keep loaded at least</label><input class="input mono" id="s-od-keep" spellcheck="false" autocomplete="off"><span class="hint">Before another model may unload it, so two can't keep swapping</span></div>
+                  </div>
+                  <div class="grid-2 stack-sm">
+                    <div class="field"><label for="s-od-warm">Warm-up may unload models idle for</label><input class="input mono" id="s-od-warm" spellcheck="false" autocomplete="off"><span class="hint">Picking a sleeping model in the chat starts loading it, but only if that doesn't unload a busy model or one used more recently than this</span></div>
+                    <div class="field"><label for="s-od-pre">Home models come back after</label><input class="input mono" id="s-od-pre" spellcheck="false" autocomplete="off"><span class="hint">A home model reloads once its GPUs have been free of other on-request work this long</span></div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel set-section adv" id="s-ram">
+                <div class="panel-head"><h2>Keep models in RAM</h2><span class="sub">On-request models load again from RAM instead of the disk</span></div>
+                <div class="panel-body">
+                  <div class="toggle-row">
+                    <div><div class="label" style="color:var(--text-primary)">Keep on-request models' files in RAM</div><div class="hint" id="s-ram-why">Reads the model files of the most recently used on-request models into the page cache in the background, up to the budget, and pauses while a model loads. Linux only.</div></div>
+                    <label class="switch"><input type="checkbox" id="s-ram-on" aria-label="Keep models in RAM"><span></span></label>
+                  </div>
+                  <div class="grid-3">
+                    <div class="field"><label for="s-ram-budget">Budget (GB)</label><input class="input num" id="s-ram-budget" inputmode="decimal"><span class="hint">Model files kept, most recently used first</span></div>
+                    <div class="field"><label for="s-ram-reserve">Always leave free (GB)</label><input class="input num" id="s-ram-reserve" inputmode="decimal"><span class="hint">Plus each loaded model's prompt cache (--cache-ram, 8 GB unless set)</span></div>
+                    <div class="field"><label for="s-ram-lock">Pin them (mlock)</label><select class="select" id="s-ram-lock"><option value="0">No</option><option value="1">Yes</option></select><span class="hint">Locked, the kernel can't drop them. Needs LimitMEMLOCK=infinity in the service</span></div>
+                  </div>
+                  <div class="ram-card" id="s-ram-card" aria-live="polite"></div>
+                </div>
+              </section>
+
+              <section class="panel set-section adv" id="s-file">
+                <div class="panel-head"><h2>Config file</h2><span class="sub">Back up or move config.yaml between machines</span></div>
+                <div class="panel-body">
+                  <div class="dropzone" id="dropzone">
+                    <svg class="i" style="width:22px;height:22px"><use href="#i-upload"/></svg>
+                    <div style="flex:1;min-width:180px"><div style="color:var(--text-primary);font-weight:500">Import a config.yaml</div><div class="hint">Drop it here or choose a file. A file that changes a program AI Hub runs, its arguments, the network it lets in or the API keys asks for your password.</div></div>
+                    <label class="btn btn-sm" for="import-file">Choose file</label><input type="file" id="import-file" accept=".yaml,.yml" hidden>
+                  </div>
+                  <div><button class="btn" id="export-btn"><svg class="i i-sm"><use href="#i-download"/></svg>Export config.yaml</button></div>
+                </div>
+              </section>
+
+              <section class="panel set-section" id="s-about">
+                <div class="panel-head"><h2>About</h2><span class="sub">Who makes AI Hub, and how you may use it</span></div>
+                <div class="panel-body about">
+                  <div class="about-head">
+                    <span class="brand-mark"><svg><use href="#i-hub"/></svg></span>
+                    <div><b>AI Hub</b><span>A product of <a href="https://tokenetic.ai" target="_blank" rel="noopener">Tokenetic AI Inc.</a></span><span class="hint" id="about-build"></span></div>
+                  </div>
+                  <p>AI Hub runs AI models on your own computer and shares them with your family or team: chat, documents, pictures and voices, on hardware you control.</p>
+                  <p>Tokenetic takes AI from analysis to production: it maps business processes, selects and evaluates the right models, builds the training data, fine-tunes, benchmarks and deploys them on infrastructure you control.</p>
+                  <div class="about-links">
+                      <a href="https://tokenetic.ai" target="_blank" rel="noopener"><svg class="i"><use href="#i-link"/></svg><span><b>Website</b><small>tokenetic.ai</small></span></a>
+                      <a href="https://github.com/tokenetic-ai" target="_blank" rel="noopener"><svg class="i"><use href="#i-link"/></svg><span><b>GitHub</b><small>github.com/tokenetic-ai</small></span></a>
+                      <a href="https://huggingface.co/Tokenetic-AI" target="_blank" rel="noopener"><svg class="i"><use href="#i-link"/></svg><span><b>Hugging Face</b><small>huggingface.co/Tokenetic-AI</small></span></a>
+                      <a href="https://x.com/tokenetic_ai" target="_blank" rel="noopener"><svg class="i"><use href="#i-link"/></svg><span><b>X</b><small>x.com/tokenetic_ai</small></span></a>
+                  </div>
+                  <div class="about-license">
+                    <svg class="i"><use href="#i-lock"/></svg>
+                    <div><b>For noncommercial use only</b>
+                      <span>AI Hub is free for noncommercial use under the <a href="https://polyformproject.org/licenses/noncommercial/1.0.0/" target="_blank" rel="noopener">PolyForm Noncommercial License 1.0.0</a>: at home and for personal projects, study and research, and by charities, schools, public research and government organizations. Any commercial use, such as running it for a business or as part of a paid product or service, needs a commercial license from Tokenetic AI Inc.: <a href="mailto:support@tokenetic.ai">support@tokenetic.ai</a>.</span></div>
+                  </div>
+                  <div class="about-enterprise">
+                    <svg class="i"><use href="#i-server"/></svg>
+                    <div><b>AI Hub Enterprise</b>
+                      <span>Want to use AI Hub in your company? Contact us about AI Hub Enterprise: <a href="mailto:support@tokenetic.ai?subject=AI%20Hub%20Enterprise">support@tokenetic.ai</a>.</span></div>
+                    <a class="btn btn-sm btn-primary" href="mailto:support@tokenetic.ai?subject=AI%20Hub%20Enterprise">Contact us</a>
+                  </div>
+                  <div class="hint">Copyright © 2026 TOKENETIC AI INC., Vancouver, Canada. <a href="https://tokenetic.ai" target="_blank" rel="noopener">tokenetic.ai</a></div>
+                </div>
+              </section>
+            </div>
+            <div class="savebar" id="savebar" role="status">
+              <div class="grow">Unsaved changes<small id="savebar-sub">Running instances pick these up on their next restart</small></div>
+              <button class="btn btn-ghost" id="discard-btn">Discard</button>
+              <button class="btn btn-primary" id="save-btn">Save settings</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tabbar" id="tabbar" aria-label="Main">
+      <button class="tab admin-only" data-page="dashboard"><svg class="i"><use href="#i-dash"/></svg>Dashboard</button>
+      <button class="tab" data-page="chat"><svg class="i"><use href="#i-chat"/></svg>Chat</button>
+      <button class="tab docs-only" data-page="docs" hidden><svg class="i"><use href="#i-files"/></svg>Docs</button>
+      <button class="tab admin-only" data-page="instances"><svg class="i"><use href="#i-server"/></svg>Instances</button>
+      <button class="tab admin-only" data-page="models"><svg class="i"><use href="#i-box"/></svg>Models<span class="nav-dot" id="tab-dl-dot" hidden></span></button>
+      <button class="tab admin-only" data-page="config"><svg class="i"><use href="#i-sliders"/></svg>Settings</button>
+    </nav>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- log drawer -->
+<aside class="drawer" id="log-drawer" role="dialog" aria-modal="true" aria-labelledby="log-title">
+  <div class="grab"></div>
+  <div class="drawer-head">
+    <div class="grow">
+      <h2 id="log-title">qwen3-coder-30b</h2>
+      <div class="sub" id="log-sub"></div>
+    </div>
+    <span class="pill" id="log-pill"></span>
+    <button class="icon-btn" data-close aria-label="Close logs"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="drawer-tools">
+    <div class="seg" role="group" aria-label="Log length">
+      <button aria-pressed="true" data-loglen="200">Last 200</button>
+      <button aria-pressed="false" data-loglen="2000">Last 2,000</button>
+    </div>
+    <label class="tag" style="gap:8px;margin-left:4px"><span class="switch" style="transform:scale(.85)"><input type="checkbox" id="log-follow" checked><span></span></span>Follow</label>
+    <span style="flex:1"></span>
+    <button class="btn btn-sm btn-ghost" id="log-copy"><svg class="i i-sm"><use href="#i-copy"/></svg>Copy</button>
+    <button class="btn btn-sm" id="log-restart"><svg class="i i-sm"><use href="#i-restart"/></svg>Restart</button>
+  </div>
+  <div class="log" id="log"></div>
+</aside>
+
+<!-- instance editor -->
+<aside class="drawer narrow" id="inst-drawer" role="dialog" aria-modal="true" aria-labelledby="ie-title">
+  <div class="grab"></div>
+  <div class="drawer-head">
+    <div class="grow"><h2 id="ie-title">Add instance</h2><div class="sub" id="ie-sub">Runs one llama-server on the GPUs you pick</div></div>
+    <button class="icon-btn" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <form class="drawer-body form" id="ie-form" novalidate>
+    <div class="grid-2">
+      <div class="field"><label for="ie-name">Name</label><input class="input mono" id="ie-name" placeholder="qwen3-gpu0" autocomplete="off" spellcheck="false"><span class="hint">Also the model id on /v1</span></div>
+      <div class="field"><label for="ie-port">Port</label><input class="input num" id="ie-port" inputmode="numeric"><span class="hint" id="ie-port-hint"></span></div>
+    </div>
+    <div class="field"><label for="ie-label">Name in the chat</label><input class="input" id="ie-label" maxlength="64" placeholder="Same as the name, e.g. Assistant" autocomplete="off"><span class="hint">What everyone sees when they pick this model. Changing only this doesn't restart it.</span></div>
+    <div class="field"><label for="ie-model">Model</label><select class="select" id="ie-model"></select></div>
+    <div class="field"><span class="label" id="ie-gpu-lbl">GPUs</span><div class="gpu-pick" id="ie-gpus" role="group" aria-labelledby="ie-gpu-lbl"></div><span class="hint" id="ie-gpu-hint">Pick two or more to split the model across GPUs</span></div>
+    <div class="grid-2 stack-sm">
+      <div class="field"><label for="ie-load">Loading</label>
+        <select class="select" id="ie-load"><option value="always">Always on</option><option value="on_demand">On request</option><option value="manual">Manual</option></select>
+      </div>
+      <div class="field" id="ie-idle-f"><label for="ie-idle">Unload when idle for</label><select class="select" id="ie-idle"></select></div>
+    </div>
+    <span class="hint" id="ie-load-hint" style="margin-top:-8px"></span>
+    <div class="toggle-row" id="ie-preload-f" style="padding:0">
+      <div><div class="label" style="color:var(--text-primary)">Home model</div><div class="hint">Loads at boot, and again once its GPUs have been free of other on-request work for a while. It never unloads for being idle, but another model may still unload it.</div></div>
+      <label class="switch"><input type="checkbox" id="ie-preload" aria-label="Home model"><span></span></label>
+    </div>
+    <details class="disclose" id="ie-over">
+      <summary>Overrides<span class="hint" id="ie-over-count">Using server defaults</span><svg class="i i-sm"><use href="#i-chev"/></svg></summary>
+      <div class="disclose-body grid-2">
+        <div class="field"><label for="ie-ngl">GPU layers</label><input class="input num" id="ie-ngl" placeholder="Server default" inputmode="numeric"></div>
+        <div class="field"><label for="ie-ctx">Context length</label><input class="input num" id="ie-ctx" placeholder="Server default" inputmode="numeric"></div>
+        <div class="field"><label for="ie-ctk">KV cache K</label><select class="select mono" id="ie-ctk"><option value="">Server default</option><option>f16</option><option>q8_0</option><option>q4_0</option><option>q4_1</option><option>iq4_nl</option><option>q5_0</option><option>q5_1</option></select></div>
+        <div class="field"><label for="ie-ctv">KV cache V</label><select class="select mono" id="ie-ctv"><option value="">Server default</option><option>f16</option><option>q8_0</option><option>q4_0</option><option>q4_1</option><option>iq4_nl</option><option>q5_0</option><option>q5_1</option></select></div>
+        <div class="field"><label for="ie-lm">Load mode (-lm)</label><select class="select mono" id="ie-lm"><option value="">Server default</option><option value="default">llama.cpp's own</option><option value="mmap">mmap</option><option value="none">none</option><option value="dio">dio</option></select></div>
+      </div>
+    </details>
+    <div class="vcheck">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn btn-sm" type="button" id="ie-check"><svg class="i i-sm"><use href="#i-layers"/></svg>Check VRAM</button><span class="hint" id="ie-check-hint">What this model needs on the GPUs picked, and whether it fits now</span></div>
+      <div class="vcheck-out" id="ie-check-out" hidden aria-live="polite"></div>
+    </div>
+    <div class="r-error" id="ie-err" style="margin:0" hidden><svg class="i i-sm"><use href="#i-alert"/></svg><span id="ie-err-text"></span></div>
+  </form>
+  <div class="drawer-foot">
+    <button class="btn btn-ghost" data-close>Cancel</button>
+    <button class="btn btn-primary" id="ie-save" form="ie-form" type="submit">Add instance</button>
+  </div>
+</aside>
+
+<!-- source viewer -->
+<aside class="drawer" id="src-drawer" role="dialog" aria-modal="true" aria-labelledby="src-title">
+  <div class="grab"></div>
+  <div class="drawer-head">
+    <div class="grow"><h2 id="src-title"></h2><div class="sub" id="src-sub"></div></div>
+    <button class="icon-btn" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="drawer-tools">
+    <a class="btn btn-sm" id="src-dl" href="#" download><svg class="i i-sm"><use href="#i-download"/></svg>Download original</a>
+    <a class="btn btn-sm btn-ghost" id="src-txt" href="#" target="_blank" rel="noopener">Text</a>
+    <span class="hint" id="src-note"></span>
+  </div>
+  <div class="drawer-body src-body" id="src-body"></div>
+</aside>
+
+<!-- project settings -->
+<aside class="drawer narrow" id="proj-drawer" role="dialog" aria-modal="true" aria-labelledby="pj-title">
+  <div class="grab"></div>
+  <div class="drawer-head">
+    <div class="grow"><h2 id="pj-title">New project</h2><div class="sub" id="pj-sub">Documents to chat with, only yours</div></div>
+    <button class="icon-btn" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <form class="drawer-body form" id="pj-form" novalidate>
+    <div class="field"><label for="pj-name">Name</label><input class="input" id="pj-name" maxlength="80" autocomplete="off" placeholder="e.g. Tidal energy research"></div>
+    <div class="field"><label for="pj-instr">Instructions</label><textarea class="textarea" id="pj-instr" rows="8" placeholder="Optional, e.g. Answer as a careful analyst. Quote figures exactly."></textarea><span class="hint">Sent in every chat of this project, after the general system prompt.</span></div>
+    <div class="toggle-row">
+      <div><div class="label" id="pj-strict-l" style="color:var(--text-primary)">Answer only from the sources</div><div class="hint">Off: answers lean on the sources and say when they don't have the answer, then may add what the model knows. On: the model says the sources don't cover it and stops there.</div></div>
+      <label class="switch"><input type="checkbox" id="pj-strict" aria-labelledby="pj-strict-l"><span></span></label>
+    </div>
+    <div class="toggle-row">
+      <div><div class="label" id="pj-sum-l" style="color:var(--text-primary)">Summaries and suggested questions</div><div class="hint">A chat model that is already loaded and idle writes a short summary of each source and three questions it answers, in the background. It never loads a model for that. Search also reads each source's summary with its passages, so a passage that never names its subject is still found; the model gets the passages as they are. Off: none are written or shown, and search reads only the passages, their source's name and headings.</div></div>
+      <label class="switch"><input type="checkbox" id="pj-sum" aria-labelledby="pj-sum-l"><span></span></label>
+    </div>
+    <div class="toggle-row" id="pj-ctx-row">
+      <div><div class="label" id="pj-ctx-l" style="color:var(--text-primary)">Describe each passage for search</div><div class="hint">A model that is already loaded and idle (the image reader's when it runs, else a chat model) writes a sentence that places each passage within its document, and search reads it with the passage. It is slow, about an hour of an idle model per hundred documents, and runs in the background; it never loads a model and stops whenever someone needs that model. It helps long documents with many similar sections and does little for papers: Evaluate search shows whether it helps yours. Off: search goes back to the passages and summaries; the descriptions are kept, so turning it on again costs nothing.</div></div>
+      <label class="switch"><input type="checkbox" id="pj-ctx" aria-labelledby="pj-ctx-l"><span></span></label>
+    </div>
+    <div class="r-error" id="pj-err" style="margin:0" hidden><svg class="i i-sm"><use href="#i-alert"/></svg><span></span></div>
+  </form>
+  <div class="drawer-foot">
+    <button class="btn btn-ghost" data-close>Cancel</button>
+    <button class="btn btn-primary" id="pj-save" form="pj-form" type="submit">Create project</button>
+  </div>
+</aside>
+
+<!-- search eval (admins) -->
+<aside class="drawer" id="eval-drawer" role="dialog" aria-modal="true" aria-labelledby="ev-title">
+  <div class="grab"></div>
+  <div class="drawer-head">
+    <div class="grow"><h2 id="ev-title">Evaluate search</h2><div class="sub" id="ev-sub"></div></div>
+    <button class="icon-btn" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="drawer-tools">
+    <label class="btn btn-sm" for="ev-file"><svg class="i i-sm"><use href="#i-upload"/></svg>Questions file</label>
+    <input type="file" id="ev-file" accept=".json,application/json" hidden>
+    <button class="btn btn-sm btn-primary" id="ev-run" type="button" disabled><svg class="i i-sm"><use href="#i-play"/></svg>Run</button>
+    <button class="btn btn-sm" id="ev-stop" type="button" hidden><svg class="i i-sm"><use href="#i-stop"/></svg>Stop</button>
+    <button class="btn btn-sm btn-ghost" id="ev-dl" type="button" hidden><svg class="i i-sm"><use href="#i-download"/></svg>Result as JSON</button>
+    <span class="hint" id="ev-picked"></span>
+  </div>
+  <div class="drawer-body ev-body" id="ev-body"></div>
+</aside>
+
+<!-- password -->
+<aside class="drawer narrow" id="cloud-drawer" role="dialog" aria-modal="true" aria-labelledby="cloud-title">
+  <div class="grab"></div>
+  <div class="drawer-head">
+    <span class="cloud-mark"><svg class="i"><use href="#i-cloud"/></svg></span>
+    <div class="grow"><h2 id="cloud-title">Tokenetic AI Cloud</h2><div class="sub" id="cloud-sub"></div></div>
+    <button class="icon-btn" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="drawer-body cloud-body" id="cloud-body"></div>
+</aside>
+
+<aside class="drawer narrow" id="cpw-drawer" role="dialog" aria-modal="true" aria-labelledby="cpw-title">
+  <div class="grab"></div>
+  <div class="drawer-head">
+    <div class="grow"><h2 id="cpw-title">Confirm with your password</h2><div class="sub" id="cpw-reason"></div></div>
+    <button class="icon-btn" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <form class="drawer-body form" id="cpw-form" novalidate>
+    <input type="text" id="cpw-user" autocomplete="username" readonly hidden>
+    <div class="field"><label for="cpw-input">Your password</label><input class="input" id="cpw-input" type="password" autocomplete="current-password"><span class="hint">Asked again for changes that make AI Hub run another program, start one with other arguments, or let more of the network or the internet in.</span></div>
+    <div><button class="btn btn-primary" type="submit">Confirm and save</button></div>
+  </form>
+</aside>
+<div class="restarting" id="restarting" hidden><div class="restarting-card"><span class="brand-mark"><svg><use href="#i-hub"/></svg></span><b>Restarting AI Hub…</b><span id="restarting-msg">Models stop and start again. This page reloads by itself.</span></div></div>
+<aside class="drawer narrow" id="pw-drawer" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+  <div class="grab"></div>
+  <div class="drawer-head">
+    <div class="grow"><h2 id="pw-title">Change your password</h2><div class="sub" id="pw-sub"></div></div>
+    <button class="icon-btn" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <form class="drawer-body form" id="pw-form" novalidate>
+    <input type="text" id="pw-user" autocomplete="username" readonly hidden>
+    <div class="field" id="pw-cur-f"><label for="pw-cur">Current password</label><input class="input" id="pw-cur" type="password" autocomplete="current-password"></div>
+    <div class="field"><label for="pw-new">New password</label><input class="input" id="pw-new" type="password" autocomplete="new-password"><span class="hint">At least 8 characters</span></div>
+    <div class="field"><label for="pw-again">New password again</label><input class="input" id="pw-again" type="password" autocomplete="new-password"></div>
+    <div class="r-error" id="pw-err" style="margin:0" hidden><svg class="i i-sm"><use href="#i-alert"/></svg><span></span></div>
+  </form>
+  <div class="drawer-foot">
+    <button class="btn btn-ghost" data-close>Cancel</button>
+    <button class="btn btn-primary" id="pw-save" form="pw-form" type="submit">Change password</button>
+  </div>
+</aside>
+
+<div class="dialog" id="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-text">
+  <h3 id="dlg-title"></h3>
+  <p id="dlg-text"></p>
+  <div class="row"><button class="btn btn-ghost" id="dlg-cancel">Cancel</button><button class="btn btn-primary" id="dlg-alt" hidden></button><button class="btn btn-danger-solid" id="dlg-ok">Delete</button></div>
+</div>
+
+<div class="menu" id="menu" role="menu"></div>
+<div class="picker" id="picker" role="listbox" aria-label="Instance"></div>
+<div class="pop" id="api-pop" role="dialog" aria-label="API addresses"></div>
+<div class="pop gpu-pop" id="gpu-pop" role="dialog" aria-label="GPU details"></div>
+<div class="pop tools-pop" id="tools-pop" role="dialog" aria-label="Tools"></div>
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<style>
+.spark-wrap { position: relative; width: 100%; }
+.spark-end { position: absolute; right: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg-secondary); transform: translateY(-50%); transition: top .5s var(--ease); }
+.spark-wrap.flat .spark-end { background: var(--text-tertiary); }
+.spark-wrap.flat .line { stroke: var(--text-tertiary); }
+.spark-wrap.flat .area { fill: transparent; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+</style>
+<script src="/static/docread.js?v={{.V}}"></script>
+<script src="/static/app.js?v={{.V}}"></script>
+</body>
+</html>

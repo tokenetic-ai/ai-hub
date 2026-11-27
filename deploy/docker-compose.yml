@@ -1,0 +1,55 @@
+# Services AI Hub can use, run with Docker. Each one listens only on this
+# machine (127.0.0.1), where AI Hub reaches it.
+#
+#   docker compose -f deploy/docker-compose.yml up -d tika
+#       Apache Tika: reads old Office files, email, EPUB and scanned PDFs (OCR)
+#       for every model. Then: Settings, Add-ons, Apache Tika, address
+#       http://127.0.0.1:9998
+#
+#   SEARXNG_SECRET=$(openssl rand -hex 32) docker compose -f deploy/docker-compose.yml up -d searxng
+#       SearXNG: web search for the chat's Web switch. Then: Settings, Web
+#       tools, Web search, address http://127.0.0.1:8888
+#
+# Easier: the "Start with Docker" buttons in those Settings cards do all of
+# this (AI Hub keeps its own copy of these files next to its config).
+#
+# The images are pinned to exact versions, so a new release upstream never
+# changes what runs here. To update one, pick a newer tag (Docker Hub:
+# apache/tika's x.y.z-n-full tags, searxng/searxng's dated ones), check it
+# exists with `docker manifest inspect <image>:<tag>`, put it below, and
+# press Start with Docker again (or run the command above again).
+name: ai-hub
+
+services:
+  tika:
+    # The full image adds Tesseract OCR, for scanned PDFs (about 1.4 GB).
+    image: apache/tika:4.2.0-2-full
+    container_name: ai-hub-tika
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9998:9998"
+    # Tika parses files people attach: a read-only container with a scratch
+    # /tmp, and 2 GB of memory (Tika 4 warns with less).
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 2g
+
+  searxng:
+    image: searxng/searxng:2026.11.23-a7163d091
+    container_name: ai-hub-searxng
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8888:8080"
+    environment:
+      # A random secret for this server, taken from your shell when the
+      # container is made (AI Hub's button makes and keeps one).
+      - SEARXNG_SECRET
+      - SEARXNG_BASE_URL=http://127.0.0.1:8888/
+    volumes:
+      # settings.yml turns on the JSON API AI Hub uses.
+      - ./searxng:/etc/searxng
+      - searxng-cache:/var/cache/searxng
+
+volumes:
+  searxng-cache:

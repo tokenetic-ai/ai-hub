@@ -1,0 +1,56 @@
+name: Bug report
+description: Something in AI Hub doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. Please don't report a security problem here: email support@tokenetic.ai instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Settings → ...
+        2. ...
+  - type: input
+    id: version
+    attributes:
+      label: AI Hub version
+      description: Settings → About, or `ai-hub -version`.
+      placeholder: v0.1.0 (commit 0123456789ab, ...)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: macOS 15.2 on Apple silicon / Ubuntu 24.04
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU and backend
+      description: The GPU(s), and gpu_backend (metal, cuda, rocm or vulkan).
+      placeholder: NVIDIA RTX 4070 12 GB, cuda
+  - type: input
+    id: llama
+    attributes:
+      label: llama-server build
+      description: The output of `llama-server --version`.
+      placeholder: "version: 1.0.0 (build 12359, ...)"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log
+      description: |
+        The model's log from the Instances page, or AI Hub's own (Linux: `journalctl -u ai-hub`; macOS: `~/Library/Logs/AI Hub/ai-hub.log`). Remove API keys, passwords and anything private first.
+      render: text

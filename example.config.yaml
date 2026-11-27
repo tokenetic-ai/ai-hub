@@ -1,0 +1,450 @@
+server_bin: llama-server   # on PATH, or its full path: /opt/homebrew/bin/llama-server on a Mac,
+                           # /home/you/llama.cpp/build/bin/llama-server for a Linux build
+manager_port: 8080
+restart_delay: 5s
+# Give up after this many consecutive fast restarts (0 = never give up). A run
+# that stays up past ~2 minutes resets the count.
+max_restarts: 10
+health_check_interval: 30s
+health_check_timeout: 5s
+# Mark an instance unhealthy and force-restart it after this many consecutive
+# failed health checks (set to 0 to disable, never force-restart).
+unhealthy_after: 3
+# MB kept free on every GPU when checking whether a model fits before it
+# starts (0-8192). A start that won't fit asks first; see docs/guide/loading.md.
+vram_margin_mb: 1024
+
+# GPU backend: vulkan, cuda, rocm, rocm_rocr, metal
+gpu_backend: vulkan
+
+# Default server arguments (applied to all instances)
+# host is where each llama-server listens (passed as --host); the dashboard
+# always listens on all interfaces at manager_port. 127.0.0.1, the default,
+# keeps the models on this machine, so the network uses them only through AI
+# Hub, with its accounts and API keys. 0.0.0.0 (every interface) is rarely
+# needed: only for a program on another machine that must talk to one
+# llama-server directly, without signing in or a key. Changing it to anything
+# but this machine asks for the admin's password. A change applies on the
+# next (re)start.
+host: "127.0.0.1"
+ngl: 99
+main_gpu: 0
+context_length: 16384
+cache_type_k: q8_0
+cache_type_v: q8_0
+
+# Pass --jinja to llama-server so it applies the model's built-in chat
+# template and parses tool calls into the OpenAI format. Required for
+# agentic clients (opencode, aider, etc.) to use read_file/edit_file/bash.
+# Harmless for plain chat. Override per-instance with `jinja: false`.
+jinja: true
+
+# Extra flags appended verbatim to every llama-server launch (after the
+# AI Hub's own args, so these win on conflict). Per-instance `extra_args`
+# overrides this list. Good agentic-coding defaults for a single user:
+#   -np 1             one slot -> full context + prompt-cache reuse across turns
+#   -ub 2048 -b 2048  larger batch -> much faster big-prompt processing
+#   --cache-reuse 256 reuse KV across turns via shifting
+#   -fa on            flash attention (default is auto)
+# Changing extra arguments (here, an instance's or an add-on's) in Settings or
+# by an import asks for the admin's password. Flags that would let a model
+# program run commands, read or write files, serve a folder, download files or
+# connect to other machines (--tools, --path, --log-file, --slot-save-path,
+# --media-path, --chat-template-file, -hf, --rpc and the like) are refused
+# everywhere, and AI Hub won't start with them in this file. --mmproj-url and
+# --model-url may only name a https://huggingface.co/ address.
+extra_args: []
+
+# How llama-server reads model files: llama.cpp's -lm (b10105+). default passes
+# no flag (llama-server's own mmap); mmap, none or dio if one of them loads
+# faster on your machine. An instance's load_mode overrides it.
+# llama.cpp b10875 removed --no-mmap, --mlock, --mmap and --direct-io (-dio):
+# don't put them in extra_args.
+# load_mode: default
+
+# Keep models in RAM (Settings > Keep models in RAM, Linux): reads the model
+# files of the most recently used on-request models into the page cache, up to
+# budget_gb, so their next load reads RAM, not the disk. Stops before
+# MemAvailable would drop below reserve_gb plus every loaded model's prompt
+# cache (--cache-ram, 8 GB unless set). lock: true pins them with mlock (needs
+# LimitMEMLOCK=infinity, which the service unit sets).
+ram_cache:
+  enabled: false
+  budget_gb: 0
+  reserve_gb: 16
+  lock: false
+#   - -np
+#   - "1"
+#   - -ub
+#   - "2048"
+#   - --cache-reuse
+#   - "256"
+
+# Extra directories the Models tab should scan for .gguf files. Useful when
+# you store models outside of llama.cpp's HF hub cache (e.g. on a separate
+# disk). Walked recursively. Multi-part GGUFs (...-00001-of-NNNNN.gguf) are
+# deduplicated to a single entry pointing at the first part.
+model_dirs: []
+#   - /home/you/models
+#   - /mnt/gguf
+
+# Hostnames you use to reach the dashboard or the /v1 API, besides IP
+# addresses, localhost and this machine's own hostname (with or without
+# .local), which are always accepted. Requests with any other Host header are
+# refused, which blocks DNS-rebinding attacks from web pages. "*" disables the
+# check.
+allowed_hosts: []
+#   - llm.home.arpa
+
+# OpenAI-compatible API (/v1). api_keys and default_model can also be set in
+# Settings > OpenAI API. With no keys, any key (or none) is accepted from this
+# network (never from the internet). A key is a string, or a mapping with a
+# name and limits (requests per minute, requests at the same time; 0 = none),
+# the models it may use (instance names or patterns like qwen*; none = all),
+# when it expires (a date: works through that day, server time; or an RFC 3339
+# time) and its tokens per day (input + output, until midnight; 0 = none).
+# Settings shows a saved key only shortened (sk-…abcd), adding one there asks
+# for the admin's password, and the config export writes keys shortened (an
+# import of it keeps the keys this AI Hub has).
+# api_keys:
+#   - sk-lm-change-me
+#   - name: alice
+#     key: sk-lm-change-me-too
+#     rpm: 60
+#     concurrent: 2
+#     models: [my-model, "qwen*"]
+#     expires: 2027-01-31
+#     daily_tokens: 2000000
+# Model for requests that name a model that isn't running (apps with a fixed
+# "gpt-4o"); empty refuses them with model_not_found.
+# default_model: my-model
+# Web pages allowed to call /v1 from a browser (CORS), or "*" for any. Also
+# in Settings > Network and internet, where a change asks for the admin's
+# password.
+# cors_origins:
+#   - http://app.lan:3000
+
+# General chat settings (also in Settings > Chat): every chat on the Chat page
+# uses them unless its own Chat settings change them. The system prompt comes
+# first, then the chat's own. A sampling value left out isn't sent, so each
+# instance's own applies (llama-server's default or its --temp... flags).
+# Apps using /v1 don't get these.
+# chat:
+#   new_chat_model: assistant  # the instance new chats start with, for everyone
+#                                 # who hasn't picked another; unset: the first running
+#   system_prompt: Answer in the language of the question. Be concise.
+#   temperature: 0.7
+#   top_p: 0.95
+#   min_p: 0.05
+#   top_k: 40
+#   repeat_penalty: 1.0
+#   max_tokens: 4096          # per reply; 0 or unset: no limit
+#   mcp_servers: [fs]         # MCP servers on in chats that don't pick their own
+#   voice: lfm3-audio|female  # read aloud, instance|voice; unset: the first available
+#   voice_lang: en            # unset: the reply's language
+#   web_search: true          # the composer's Web switch starts on (needs web_tools.search)
+#   read_pages: false         # the Read pages switch starts off; unset: on
+#   max_files_mb: 2048        # files each person's chats may keep (attachments and pictures); unset: 2048
+
+# Optional: web search in the chat. A Web switch next to Think lets models
+# that call tools (llama-server with --jinja) search the web while they
+# answer; each search shows in the reply with its results. It asks your
+# SearXNG (Settings, Web tools, Start with Docker); only the search words
+# leave this machine. Settings, Web tools changes it too.
+# web_tools:
+#   max_rounds: 10            # rounds of tool calls per reply (1-25)
+#   search:
+#     enabled: true
+#     url: http://127.0.0.1:8888   # your SearXNG (Settings can start one with Docker)
+#     safe_search: moderate     # off | moderate | strict
+#     approve: auto             # ask: every search waits for the person chatting
+#     users: true               # false: only admins may search
+#   # A Read pages switch: the model opens http(s) pages (fetch_url) and reads
+#   # their main text; PDFs and Office files through tika when it's set.
+#   # Local and private addresses are always refused, this server's included.
+#   # On by default: enabled: false turns it off.
+#   fetch:
+#     enabled: true
+#     approve: auto             # ask: every page waits for the person chatting
+#     users: true               # false: only admins may open pages
+#     max_bytes: 5MB            # read of one answer (64KB-32MB)
+#     timeout: 20s              # one fetch with its redirects
+#     allow_hosts: []           # private hosts it may open: wiki.lan, *.corp.lan, 10.1.0.0/16
+
+# Optional: the crawler: a headless Chrome for pages that need one, answers
+# from site APIs, and a crawl API for apps at /v1/crawl/. All off
+# by default; Settings, Web tools has every setting (docs/guide/web-tools.md).
+# crawler:
+#   browser:
+#     enabled: true             # needs Google Chrome or Chromium on this machine
+#     mode: auto                # always: every page in the browser
+#     pool_size: 1              # browsers at once (1-4)
+#     idle_stop: 5m             # stop them after this long unused
+#     regular_browser: false    # true: hide automation (some sites' terms forbid it)
+#   sites:
+#     enabled: true             # Crossref, OpenAlex, Semantic Scholar, Stack Exchange
+#     youtube: false            # YouTube's unofficial player API
+#   api:
+#     enabled: false            # the crawl API at /v1/crawl/, with /v1's keys
+#   host_rps: 1                 # requests a second to one site
+#   cache_ttl: 30m
+
+# Optional: put /v1 (and nothing else) on the internet with Tailscale Funnel,
+# at https://<machine>.<tailnet>.ts.net/v1. Needs Tailscale installed and
+# signed in (tailscale up) and at least one API key; on Linux run once
+# `sudo tailscale set --operator=<service user>`. Also in Settings > Network
+# and internet, where turning it on asks for the admin's password.
+# public_api:
+#   tailscale_funnel: true
+#   https_port: 443        # 443, 8443 or 10000
+#   max_concurrent: 8      # requests from the internet running at once
+#   tailscale_bin: ""      # default: tailscale in PATH, then the macOS app
+
+# Optional: Apache Tika reads documents attached in the chat (old .doc/.ppt,
+# email, EPUB, archives, other text encodings, scans with the -full image).
+# Without it the browser reads PDF, Word, PowerPoint, Excel, LibreOffice and
+# RTF itself. Also in Settings > Add-ons (an address on another machine asks
+# for the admin's password).
+#   docker compose -f deploy/docker-compose.yml up -d tika   (or Settings, Start with Docker)
+# tika:
+#   enabled: true
+#   url: http://127.0.0.1:9998
+#   timeout: 2m        # per document
+
+# Optional: cloud models next to the local ones (the cloud button in the top
+# bar; docs/guide/cloud.md). An admin pastes the Tokenetic AI Cloud key there
+# and sets which accounts and models may use it and their token budgets;
+# those are kept in chats.db, never in this file. This section only says
+# where such chats are sent. Also in Settings > System (Advanced), where a
+# new address asks for the admin's password.
+# Without it the button is shown and nothing leaves the machine until a key
+# is connected.
+# cloud:
+#   enabled: true                            # false hides the cloud
+#   base_url: https://api.tokenetic.ai/v1    # https, ending in /v1
+#   max_concurrent: 4                        # cloud requests in flight
+
+# Optional: Docs, projects of documents to chat with (Docs in the menu). Each
+# account makes its own projects, private like chats, puts documents in them
+# and asks about them in the project's chats; the answers get the checked
+# documents' text (whole when it fits in half the model's context, else the
+# passages a search finds for each message) and cite them. Tika (above) reads
+# PDFs page by page and Office files; without it the browser reads them. The
+# files are kept in a project-files/ folder next to chats.db (back it up with
+# chats.db); the search index rag.db beside them is rebuilt when missing.
+# Search is by keywords; an embedder adds search by meaning and a reranker
+# orders what was found. While a project's summaries are on (its settings),
+# each source's summary is searched with its passages too. Both are small llama-servers that AI Hub
+# downloads (pinned by commit and SHA-256) and runs on one GPU (gpu), on
+# 127.0.0.1 only; leave them out and nothing is downloaded. VRAM measured on
+# an older 32 GB AMD GPU (see docs/guide/docs.md):
+#   embedders: qwen3-embedding-0.6b  Qwen/Qwen3-Embedding-0.6B-GGUF Q8_0, 639 MB, ~1.6 GB VRAM
+#              qwen3-embedding-4b    Qwen/Qwen3-Embedding-4B-GGUF Q4_K_M, 2.5 GB, ~4 GB VRAM
+#              harrier-0.6b          mradermacher/harrier-oss-v1-0.6b-GGUF Q8_0, 639 MB, ~1.6 GB
+#   rerankers: qwen3-reranker-0.6b   ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF, 639 MB, ~1.6 GB VRAM;
+#                                    40 candidates in ~2.6 s
+#              gte-reranker-modernbert-base  jolleyboy/gte-reranker-modernbert-base-GGUF
+#                                    Q8_0, 161 MB, ~0.6 GB VRAM; 40 in ~0.7 s, a third
+#                                    of the gain lost; English
+# (bge-reranker-v2-m3 was removed: a config naming it doesn't start.)
+# Changing the embedder embeds every passage again in the background (search
+# stays keyword only for a project until its passages are done).
+# Also in Settings > Add-ons > Documents.
+# docs:
+#   enabled: true
+#   max_project_mb: 2048   # originals in one project
+#   max_user_mb: 10240     # originals in all of an account's projects
+#   users: true            # accounts with the user role may have projects
+#   embedder: qwen3-embedding-0.6b   # default "": keyword search only
+#   reranker: qwen3-reranker-0.6b    # default "": off
+#   rerank_top: 40                   # candidates the reranker reads, 10-100
+#   rerank_seconds: 10               # its time in a chat's search, 2-30; then
+#                                    # the first ones only, or the fused order
+#   gpu: 0                           # default 0, the first GPU; another card if this one is busy
+#   embedder_port: 9130              # default
+#   reranker_port: 9131              # default
+#   embedder_args: []                # after the preset's flags; a flag given here
+#                                    # replaces the preset's or AI Hub's (-c,
+#                                    # -np, -ngl, -ctk...); global extra_args don't
+#                                    # apply. More slots than the preset's two didn't
+#                                    # index faster in our tests, only cost VRAM.
+#   reranker_args: []
+
+# Optional: an image reader, so models that can't see still understand images
+# attached in the chat. AI Hub runs a small vision model as the instance
+# "image-reader"; it describes each image (text first, then what it shows) and
+# the description goes to models without a vision projector. Models with one
+# still get the image itself. Also in Settings > Add-ons > Image reader.
+#   qwen3.5-4b  unsloth/Qwen3.5-4B-GGUF:Q4_K_M, 3.4 GB download, ~4.5 GB VRAM
+#               (default): the stock model, also the prompt enhancer's model
+#   qwen3.5-2b  unsloth/Qwen3.5-2B-GGUF:Q4_K_M, 2.0 GB download, ~3 GB VRAM,
+#               the stock model, ~1.5x faster
+#   qwen3.5-4b-heretic  darrellbest/Qwen3.5-4B-Heretic-GGUF:Q4_K_M, 3.5 GB:
+#               Qwen3.5-4B with its refusals removed (Heretic). It describes
+#               any image and enhances any prompt, so it isn't for a family's
+#               machine; pick it only knowing that.
+# Any other vision model works too: owner/repo:QUANT (its mmproj is downloaded
+# with it), or a local .gguf with "--mmproj", "/path/mmproj.gguf" in extra_args.
+# image_recognition:
+#   enabled: true
+#   model: qwen3.5-4b
+#   gpu_ids: [0]          # the default
+#   port: 9095            # default 9095; must not be an instance's port
+#   context_length: 16384 # default 16384
+#   timeout: 2m           # per image
+#   extra_args: []        # its own; the global extra_args don't apply to it.
+#                         # It starts with --image-min-tokens 256 (small images
+#                         # are misread below that) unless you set your own.
+
+# Optional: image generation. AI Hub runs stable-diffusion.cpp's
+# sd-server for each image model, as its own instance; pick one in the chat and
+# each message becomes a picture (with a model that edits, attach an image to
+# change it). Other apps can use POST /v1/images/generations with "model" set
+# to the instance name. Model files are downloaded into the HuggingFace cache
+# the first time. Also in Settings > Add-ons > Image generation, where a new
+# sd-server program asks for the admin's password.
+#   model                    download  VRAM      steps  edits        license
+#   flux2-klein-4b           8.9 GB    ~10 GB    4      yes          Apache-2.0
+#   flux3-klein              10.8 GB   ~12 GB    16     yes          FLUX Kommunity (<$5M revenue)
+#   z-image-turbo            11.2 GB   ~12 GB    8      no           Apache-2.0
+#   qwen-image-2.1-turbo     18.2 GB   ~20 GB    8      yes          non-commercial
+#   qwen-image-edit-2511     23.4 GB   ~24 GB    4      edits only   Apache-2.0
+#   qwen-image-edit-2511-q8  32.9 GB   two GPUs  4      edits only   Apache-2.0
+# image_generation:
+#   enabled: true
+#   server_bin: /opt/stable-diffusion.cpp/build/bin/sd-server
+#   timeout: 10m          # per image, for every model (each can set its own)
+#   models:
+#     - model: flux3-klein
+#       gpu_ids: [0]      # the default
+#     - model: z-image-turbo
+#       gpu_ids: [0]
+#       load: on_demand   # loads when a picture is asked for (on_demand.enabled), unloads
+#                         # when idle; only unloads other on-request image models for room
+#       lora_dir: /home/you/loras/z-image   # your own LoRA files (.safetensors) for this model
+#       loras: [z-pixel-art, z-realism]     # built-in: z-pixel-art z-realism z-classic-painting
+#       # name: zimage    # instance name; default: the model's name
+#       # port: 9097      # default 9096 + its position; must not be an instance's port
+#       # extra_args: []  # its own, e.g. ["--flash-attn", "off"]
+# Built-in LoRAs (docs/guide/images.md, LoRAs): z-* for z-image-turbo, klein-pixel-art
+# klein-anime klein-sketch-to-image for flux2-klein-4b, qie-multiple-angles
+# qie-anything2real qie-object-remover for the qwen-image-edit-2511 models.
+# The single-model form also works: model, gpu_ids, port, extra_args, lora_dir,
+# loras and load right under image_generation, run as the instance "image-gen".
+# docs/guide/loading.md, Image models on request, says which presets fit on one 32 GB GPU together.
+
+# Optional: a prompt enhancer for image models. In the chat, "Enhance" next to
+# an image model's prompt turns a few words into a detailed description (to
+# edit before sending). It uses the image reader's model (image_recognition
+# must be on), so it needs no extra VRAM. Also in Settings > Add-ons > Prompt
+# enhancer.
+# prompt_enhancer:
+#   enabled: true
+#   timeout: 2m           # per prompt
+# To use another model instead, in an instance of its own ("prompt-enhancer",
+# with VRAM of its own), add model: owner/repo:QUANT (or a .gguf) and, if
+# needed, gpu_ids, port (default 9120), context_length (default 8192) and
+# extra_args.
+
+# Optional: text to speech. A play button under each chat reply reads it aloud
+# (pick the voice under Chat settings); other apps can use POST /v1/audio/speech.
+# Each voice model runs as its own instance. Also in Settings > Add-ons > Read
+# aloud, where a new audiocpp_server program asks for the admin's password.
+#   model       runs in                         download  VRAM   languages
+#   ming3-tts   audio.cpp's audiocpp_server     1.7 GB    ~2 GB  en zh ja ko de fr es (best voice, MIT)
+#   qwen3-tts   llama-server (llama.cpp 0.8+)   2.3 GB    ~3 GB  en ru zh de fr es it pt ja ko (your voice)
+#   lfm3-audio  llama-server (llama.cpp 0.8+)   2.2 GB    ~3 GB  18 languages, no ru (female/male)
+# text_to_speech:
+#   enabled: true
+#   server_bin: /opt/audio.cpp/build/linux-hip-release/bin/audiocpp_server  # for ming3-tts
+#   # backend: vulkan     # audio.cpp's backend; default follows gpu_backend
+#   timeout: 2m           # per part of a reply
+#   models:
+#     - model: ming3-tts
+#       gpu_ids: [0]      # one GPU; the default
+#       # name: voice     # instance name; default: the model's name
+#       # port: 9110      # default 9110 + its position
+#     - model: qwen3-tts
+#       gpu_ids: [0]
+#       voices:           # qwen3-tts speaks with your recordings: WAV or MP3, 3-20 s
+#         - {name: me, file: /home/you/voices/me.wav}
+
+# Optional: MCP servers, whose tools chats pick in the composer's Tools menu
+# (Settings > MCP servers shows each one). A server is a program run over stdio
+# (command: an absolute path; for npx/uvx use the path `which npx` prints) or
+# a Streamable HTTP address (url). ${VAR} in args, env, url and headers comes
+# from Settings > System > Secrets, else AI Hub's own environment; prefer env
+# and headers (args show in the process list, addresses end up in logs). A
+# program gets only HOME, LOGNAME, PATH, SHELL, TERM, USER and its env. Also
+# in Settings > MCP servers, where adding or changing one asks for the admin's
+# password. See docs/guide/mcp.md.
+# mcp:
+#   servers:
+#     fs:                                 # id: a-z 0-9 _ -, at most 32
+#       command: /usr/bin/npx
+#       args: ["-y", "@modelcontextprotocol/server-filesystem@2026.8.31", "/srv/share"]
+#       env: {npm_config_cache: /var/cache/ai-hub/npm}
+#       # cwd: /srv
+#       # timeout: 60s                    # per tool call
+#       # tools: [read_file, search_files]  # only these; default: all
+#       # approve: ask                    # ask before each call; readonly: only for tools
+#       #                                 # that don't say they only read; auto: never
+#       # users: false                    # may the user role use it in the chat
+#       # instructions: false             # pass the server's own instructions to models
+#       # preload: false                  # start with AI Hub, not on first use
+#     github:
+#       url: https://api.githubcopilot.com/mcp/
+#       headers: {Authorization: "Bearer ${GITHUB_PAT}"}
+#   # The "mcpServers" object from a server's README (Claude Desktop, Cursor)
+#   # can be pasted here as is, next to or instead of servers:
+#   # mcpServers: {"everything": {"command": "/usr/bin/npx", "args": ["-y", "@modelcontextprotocol/server-everything@2.2.1"]}}
+
+# Load on request (Settings > Load on request): models with load: on_demand
+# start when a chat message or an API request needs them, unloading idle
+# on-request models on their GPUs if they don't fit, and unload again after
+# idle_unload. With enabled: false they start only by hand. See docs/guide/loading.md, Load
+# on request.
+on_demand:
+  enabled: false
+  idle_unload: 30m   # 0 = never; an instance's idle_unload overrides it
+  load_timeout: 10m  # longest a request waits for its model, 10s-1h
+  keep_min: 1m       # loaded at least this long before another may unload it
+  max_waiting: 64    # requests waiting per model; more get 503
+  warm_evict_after: 5m  # picking a sleeping model in the chat loads it only if that
+                        # unloads nothing busy or used more recently than this
+  batch_window: 20s  # a model about to be unloaded still serves the requests that
+                     # were already waiting for it, for at most this long
+  preload_after: 5m  # a home model (preload) comes back once its GPUs have been
+                     # free of other on-request work this long
+
+# Per-instance settings. `load` says when an instance runs:
+#   always     start when AI Hub starts (auto_start: true in older configs)
+#   manual     only when you start it (the default when load is left out;
+#              auto_start: false; models added in the web UI start as always)
+#   on_demand  when a request needs it, unloaded when idle (see on_demand above)
+# Manual or on_demand suits several models that can't all run at once (they'd
+# otherwise fight for GPUs/VRAM on reboot). `load: always` also starts an
+# instance at once when you add or edit it in the UI.
+instances:
+  - name: assistant
+    label: Assistant   # the name everyone sees in the chat (default: the name,
+                       # which stays the model id on /v1); changing it doesn't restart
+    # A small model that fits a Mac with 16 GB or a GPU with 8 GB: a 3.4 GB
+    # download, which the first start fetches. Bigger ones answer better; the
+    # README says what fits your machine.
+    model: "unsloth/Qwen3.5-4B-GGUF:Q4_K_M"
+    port: 9090
+    gpu_ids: [0]
+    load: always       # always | manual | on_demand
+    # idle_unload: 2h  # on_demand only: this model's idle time (0 = never)
+    # preload: true    # on_demand only: a home model, loaded at boot and when its
+    #                  # GPUs are free again; never unloaded for idleness
+    # load_mode: none  # this model's -lm; default = no flag; unset = the global one
+
+  # A bigger model on a second GPU, loaded only when someone picks it:
+  # - name: big
+  #   label: Big helper
+  #   model: "bartowski/mistralai_Mistral-Small-3.2-24B-Instruct-2506-GGUF:IQ4_XS"   # ~13 GB
+  #   port: 9091
+  #   gpu_ids: [1]
+  #   load: on_demand

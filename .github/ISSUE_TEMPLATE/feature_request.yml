@@ -1,0 +1,26 @@
+name: Feature request
+description: An idea for AI Hub.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to do?
+      description: The problem or the task, in your own words, not yet the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How might it work?
+      description: How you picture it, if you have an idea.
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who is it for?
+      multiple: true
+      options:
+        - The admin
+        - Family members who chat
+        - Apps that use /v1
+        - Something else

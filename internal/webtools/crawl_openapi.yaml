@@ -1,0 +1,432 @@
+openapi: "3.0.3"
+info:
+  title: AI Hub crawl API
+  description: |
+    Served by AI Hub when Settings, Web tools, Crawl API for apps is on: a
+    headless browser that renders pages and returns their content. Send
+    an API key like the rest of /v1 (Authorization: Bearer sk-...). Caller
+    JavaScript (js_code, js_only, js: waits) and sessions answer 400 unless
+    their settings are on.
+  version: "1.0.0"
+
+servers:
+  - url: /v1/crawl
+
+security:
+  - apiKey: []
+
+paths:
+  /scrape:
+    post:
+      summary: Scrape a web page
+      description: |
+        Navigates to a URL with a headless browser, renders JavaScript,
+        and returns extracted content in the requested format.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScrapeRequest"
+            examples:
+              basic:
+                summary: Basic markdown scrape
+                value:
+                  url: "https://example.com"
+                  format: "markdown"
+                  wait: "load"
+                  timeout: 15
+              with_js:
+                summary: With JS execution
+                value:
+                  url: "https://example.com"
+                  format: "raw"
+                  wait: "load"
+                  timeout: 15
+                  js_code: "document.querySelector('h1').textContent = 'Modified'"
+              text_mode:
+                summary: Fast text-only mode
+                value:
+                  url: "https://news.ycombinator.com"
+                  format: "markdown"
+                  wait: "load"
+                  timeout: 20
+                  text_mode: true
+              css_wait:
+                summary: CSS selector wait
+                value:
+                  url: "https://news.ycombinator.com"
+                  format: "markdown"
+                  wait: "css:tr.athing"
+                  timeout: 15
+              js_wait:
+                summary: JS predicate wait
+                value:
+                  url: "https://example.com"
+                  format: "raw"
+                  wait: "js:() => document.readyState === 'complete'"
+                  timeout: 15
+              session:
+                summary: Session reuse
+                value:
+                  url: "https://example.com"
+                  format: "raw"
+                  session_id: "my-session"
+                  wait: "load"
+                  timeout: 15
+              js_only:
+                summary: JS-only on existing session
+                value:
+                  url: ""
+                  format: "raw"
+                  session_id: "my-session"
+                  js_only: true
+                  js_code: "document.title = 'Updated'"
+                  timeout: 15
+              pruning:
+                summary: With pruning content filter
+                value:
+                  url: "https://en.wikipedia.org/wiki/Web_scraping"
+                  format: "markdown"
+                  wait: "css:#firstHeading"
+                  timeout: 20
+                  content_filter: "pruning"
+              bm25:
+                summary: With BM25 content filter
+                value:
+                  url: "https://en.wikipedia.org/wiki/Web_scraping"
+                  format: "markdown"
+                  wait: "css:#firstHeading"
+                  timeout: 20
+                  content_filter: "bm25:legal copyright"
+              virtual_scroll:
+                summary: Virtual scroll for recycling containers
+                value:
+                  url: "https://example.com"
+                  format: "markdown"
+                  wait: "load"
+                  timeout: 30
+                  virtual_scroll:
+                    container: "div.feed"
+                    scroll_count: 10
+                    wait_after_scroll: 0.5
+      responses:
+        "200":
+          description: Successful scrape
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScrapeResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Render failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "504":
+          description: Timeout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /screenshot:
+    post:
+      summary: Take a screenshot
+      description: |
+        Navigates to a URL and captures a PNG screenshot.
+        Supports full-page capture, JS execution, and overlay removal.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScreenshotRequest"
+            examples:
+              basic:
+                summary: Basic screenshot
+                value:
+                  url: "https://example.com"
+                  full_page: false
+                  wait: "load"
+                  timeout: 15
+              full_page:
+                summary: Full page with scroll
+                value:
+                  url: "https://example.com"
+                  full_page: true
+                  scroll: true
+                  wait: "load"
+                  timeout: 20
+              with_js:
+                summary: Screenshot with JS
+                value:
+                  url: "https://example.com"
+                  full_page: false
+                  wait: "load"
+                  timeout: 15
+                  js_code: "document.body.style.backgroundColor = 'red'"
+      responses:
+        "200":
+          description: PNG screenshot
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Screenshot failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "504":
+          description: Timeout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /session/{id}:
+    delete:
+      summary: Delete a session
+      description: Explicitly closes and removes a browser session.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The session ID to delete
+      responses:
+        "200":
+          description: Session closed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "closed"
+        "404":
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /health:
+    get:
+      summary: Health check
+      description: Returns server status and uptime.
+      responses:
+        "200":
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+  schemas:
+    ScrapeRequest:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          description: URL to scrape (required unless js_only=true)
+          example: "https://example.com"
+        format:
+          type: string
+          enum: [raw, json, markdown]
+          default: json
+          description: |
+            Output format:
+            - `raw`: full rendered HTML
+            - `json`: extracted main text content
+            - `markdown`: extracted content as markdown
+        wait:
+          type: string
+          default: stable
+          description: |
+            Wait strategy before content capture:
+            - `stable` — wait for DOM stability (default)
+            - `load` — wait for page load event
+            - `networkidle` — wait for network idle
+            - `css:<selector>` — wait for CSS selector to appear
+            - `js:<function>` — wait for JS predicate to return true
+            - `selector:<sel>` — legacy CSS selector wait
+            - `() => ...` or `function...` — auto-detected as JS
+            - Any other string — auto-detected as CSS selector
+        timeout:
+          type: integer
+          default: 30
+          description: Request timeout in seconds
+        selectors:
+          type: object
+          additionalProperties:
+            type: string
+          description: CSS selectors to extract specific elements (key=name, value=selector)
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+          description: Custom HTTP headers to send with the request
+        scroll:
+          type: boolean
+          description: Override default scroll-to-bottom behaviour
+        remove_overlays:
+          type: boolean
+          description: Remove cookie banners, modals, popups (default true)
+        js_code:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+          description: JavaScript to execute after page load. String or array of strings.
+        text_mode:
+          type: boolean
+          default: false
+          description: Block images/fonts/media for faster text-only scraping
+        session_id:
+          type: string
+          description: Reuse a browser page across requests. Page stays open until deleted or expired (30min).
+        js_only:
+          type: boolean
+          default: false
+          description: Skip navigation, only run js_code on existing session page
+        content_filter:
+          type: string
+          description: |
+            Pre-filter HTML before extraction:
+            - `pruning` — remove nav, footer, ads, empty elements
+            - `bm25:<query>` — keep only content relevant to the query
+        virtual_scroll:
+          $ref: "#/components/schemas/VirtualScrollConfig"
+
+    VirtualScrollConfig:
+      type: object
+      properties:
+        container:
+          type: string
+          description: CSS selector for the scrollable container
+          example: "div.feed"
+        scroll_count:
+          type: integer
+          default: 10
+          description: Number of scroll iterations
+        wait_after_scroll:
+          type: number
+          format: float
+          default: 0.5
+          description: Seconds to wait after each scroll
+
+    ScrapeResponse:
+      type: object
+      properties:
+        url:
+          type: string
+        status_code:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+          description: Extracted content in the requested format
+        metadata:
+          $ref: "#/components/schemas/Metadata"
+        extracted:
+          type: object
+          additionalProperties: true
+          description: Results from CSS selector extraction
+
+    Metadata:
+      type: object
+      properties:
+        author:
+          type: string
+        date:
+          type: string
+        description:
+          type: string
+        sitename:
+          type: string
+        language:
+          type: string
+
+    ScreenshotRequest:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          example: "https://example.com"
+        full_page:
+          type: boolean
+          default: false
+          description: Capture the entire scrollable page
+        wait:
+          type: string
+          default: stable
+          description: Wait strategy (same options as /scrape)
+        timeout:
+          type: integer
+          default: 30
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        scroll:
+          type: boolean
+          description: Override default scroll behaviour
+        remove_overlays:
+          type: boolean
+          description: Remove overlays before screenshot
+        js_code:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+          description: JavaScript to execute before screenshot
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: "ok"
+        pool_size:
+          type: integer
+          example: 4
+        uptime_seconds:
+          type: integer
+          example: 120
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: "url is required"

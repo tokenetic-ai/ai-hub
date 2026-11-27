@@ -1,0 +1,52 @@
+name: Release
+
+# A tag such as v0.1.0 builds AI Hub for macOS and Linux (amd64 and arm64),
+# with the version stamped in, and attaches the archives and their SHA-256
+# sums to a GitHub Release of that tag.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Chrome for the browser tests
+        run: |
+          google-chrome --version
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: Tests
+        run: go test ./...
+        env:
+          AIHUB_REQUIRE_CHROME: "1"
+      - name: Build the archives
+        run: |
+          set -euo pipefail
+          mkdir -p build dist
+          for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64; do
+            os="${target%/*}"
+            arch="${target#*/}"
+            name="ai-hub-${GITHUB_REF_NAME}-${os}-${arch}"
+            mkdir -p "build/$name"
+            GOOS="$os" GOARCH="$arch" CGO_ENABLED=0 go build -trimpath \
+              -ldflags "-s -w -X github.com/tokenetic-ai/ai-hub/internal/app.Version=${GITHUB_REF_NAME}" \
+              -o "build/$name/ai-hub" ./cmd/ai-hub
+            cp LICENSE.md THIRD_PARTY_NOTICES.md README.md example.config.yaml "build/$name/"
+            tar -C build -czf "dist/$name.tar.gz" "$name"
+          done
+          (cd dist && sha256sum ./*.tar.gz | sed 's| \./| |' > SHA256SUMS)
+          ls -l dist
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "AI Hub $GITHUB_REF_NAME" --generate-notes --verify-tag

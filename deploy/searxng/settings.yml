@@ -1,0 +1,21 @@
+# SearXNG for AI Hub: SearXNG's own defaults, plus what AI Hub needs.
+# https://docs.searxng.org/admin/settings/
+use_default_settings: true
+
+general:
+  instance_name: "AI Hub search"
+
+search:
+  # 0 off, 1 moderate, 2 strict. AI Hub sends its own (Settings, Web tools).
+  safe_search: 1
+  # AI Hub asks for JSON; without it SearXNG answers 403.
+  formats:
+    - html
+    - json
+
+server:
+  # The secret comes from SEARXNG_SECRET (docker-compose.yml).
+  # The bot limiter is for public servers; it would block AI Hub here.
+  limiter: false
+  public_instance: false
+  image_proxy: false

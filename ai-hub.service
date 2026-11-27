@@ -1,0 +1,23 @@
+[Unit]
+Description=AI Hub - llama.cpp multi-instance manager
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/ai-hub -config /etc/ai-hub/config.yaml
+WorkingDirectory=/etc/ai-hub
+StandardOutput=journal
+StandardError=journal
+Restart=on-failure
+RestartSec=5
+User=ai-hub
+Group=ai-hub
+# Lets "Keep models in RAM" pin model files (ram_cache.lock: true); unused otherwise.
+LimitMEMLOCK=infinity
+# Optional secrets kept out of config.yaml, one VAR=value per line, such as
+# tokens for MCP servers (chmod 600); Settings > System > Secrets is simpler.
+# The "-" lets it be absent.
+EnvironmentFile=-/etc/ai-hub/environment
+
+[Install]
+WantedBy=multi-user.target
