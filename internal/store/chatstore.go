@@ -31,7 +31,7 @@ type ChatStore struct {
 
 var ErrChatNotFound = errors.New("not found")
 
-const ChatSchemaVersion = 18
+const ChatSchemaVersion = 20
 
 const ChatSchema = `
 CREATE TABLE IF NOT EXISTS chats (
@@ -210,6 +210,22 @@ CREATE TABLE IF NOT EXISTS model_runs (
 	load_avg_ms INTEGER NOT NULL DEFAULT 0,  -- smoothed
 	loads       INTEGER NOT NULL DEFAULT 0,
 	updated_at  INTEGER NOT NULL
+);
+-- Small facts about this AI Hub (v20), such as whether the setup steps after
+-- the first account are still to be done (wizard: pending or done).
+CREATE TABLE IF NOT EXISTS hub_state (
+	key        TEXT PRIMARY KEY,
+	value      TEXT NOT NULL,
+	updated_at INTEGER NOT NULL
+);
+-- What each launch config's model can really do (v19): the capability
+-- check's result (modelcheck.Result as JSON), keyed like model_runs.
+CREATE TABLE IF NOT EXISTS model_checks (
+	conf_hash  TEXT PRIMARY KEY,
+	instance   TEXT NOT NULL,
+	result     TEXT NOT NULL,
+	build      TEXT NOT NULL DEFAULT '',
+	checked_at INTEGER NOT NULL
 );
 -- MCP tool pins (v12): each tool's definition as first accepted. A tool whose
 -- definition changes is held back (accepted 0) until an admin accepts the

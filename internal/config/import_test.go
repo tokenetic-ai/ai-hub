@@ -58,6 +58,12 @@ func TestApplyLockedCopiesEveryExportedField(t *testing.T) {
 					WarmEvictAfter: Duration{time.Minute}, BatchWindow: Duration{time.Second}, PreloadAfter: Duration{3 * time.Minute}}))
 			case reflect.TypeOf(RAMCacheConf{}):
 				f.Set(reflect.ValueOf(RAMCacheConf{Enabled: true, BudgetGB: 64, ReserveGB: 8, Lock: true}))
+			case reflect.TypeOf(UpdatesConf{}):
+				off := false
+				f.Set(reflect.ValueOf(UpdatesConf{Check: &off}))
+			case reflect.TypeOf(BackupConf{}):
+				off := false
+				f.Set(reflect.ValueOf(BackupConf{Enabled: true, Dir: "/srv/backups", Keep: 3, Time: "02:30", DocsIndex: &off}))
 			case reflect.TypeOf(DocsConf{}):
 				users := false
 				gpu := 3

@@ -48,6 +48,7 @@ func fakeArg(args []string, name, def string) string {
 //	fit-warn-crash     print that warning, then exit 1 while loading
 //	oom-once           like oom the first time (no --fake-flag file yet; it
 //	                   writes it), then healthy
+//	unknown-arch       print llama.cpp's "unknown model architecture", exit 1
 //
 // --fake-load-delay <dur> makes /health answer 503 (loading) for that long
 // after the start, like a model being loaded.
@@ -70,6 +71,9 @@ func fakeArg(args []string, name, def string) string {
 // (docctx.go) fakePassageContext's after --fake-context-delay. With --fake-ctx <tokens> /props says that
 // context and a chat request longer than it (about four bytes a token) is
 // refused the way llama-server 0.8.0 refuses one (fakeOverflow).
+// --fake-check '<json>' answers AI Hub's capability check as a FakeCheck.
+// With --fake-hears <text> as well, /props says the model hears audio and
+// /v1/audio/transcriptions answers with that text (the chat's microphone).
 // --fake-tools <script.json> answers instead from a fakeToolScript: it calls
 // tools and answers with their results (chattools_fake_test.go).
 //
@@ -129,6 +133,11 @@ func RunFakeServer(args []string) {
 		_ = os.WriteFile(filepath.Join(pidDir, strconv.Itoa(os.Getpid())), nil, 0o644)
 	}
 
+	if mode == "unknown-arch" {
+		// What a llama-server too old for the model prints.
+		fmt.Fprintln(os.Stderr, "llama_model_load: error loading model: error loading model architecture: unknown model architecture: 'newarch'")
+		os.Exit(1)
+	}
 	if mode == "crash-after" {
 		d, _ := time.ParseDuration(fakeArg(args, "--fake-crash-after", "100ms"))
 		go func() {
@@ -199,14 +208,33 @@ func RunFakeServer(args []string) {
 		planDelay, _ := time.ParseDuration(fakeArg(args, "--fake-plan-delay", "0s"))
 		nctx, _ := strconv.Atoi(fakeArg(args, "--fake-ctx", "0"))
 		ctxDelay, _ := time.ParseDuration(fakeArg(args, "--fake-context-delay", "0s"))
-		fakeReplies(mux, file, delay, planDelay, ctxDelay, nctx)
+		fakeReplies(mux, file, delay, planDelay, ctxDelay, nctx, fakeArg(args, "--fake-hears", ""))
+	}
+	var handler http.Handler = mux
+	if spec := fakeArg(args, "--fake-check", ""); spec != "" {
+		// AI Hub's capability check gets the abilities spec says; the
+		// rest goes on as before.
+		var fc FakeCheck
+		if err := json.Unmarshal([]byte(spec), &fc); err != nil {
+			fmt.Fprintln(os.Stderr, "fake check:", err)
+			os.Exit(1)
+		}
+		handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/v1/chat/completions" && IsCheck(r) {
+				var body map[string]any
+				_ = json.NewDecoder(r.Body).Decode(&body)
+				fc.Answer(w, r, body)
+				return
+			}
+			mux.ServeHTTP(w, r)
+		})
 	}
 	ln, err := net.Listen("tcp", net.JoinHostPort(fakeArg(args, "--host", "127.0.0.1"), port))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "fake server listen:", err)
 		os.Exit(1)
 	}
-	_ = http.Serve(ln, mux)
+	_ = http.Serve(ln, handler)
 }
 
 // fakeSourceGuide is a source's summary and questions as the fake writes
@@ -266,10 +294,15 @@ func FakePlanReply(w http.ResponseWriter, body map[string]any, content string) {
 // each time so it can be edited while the fake runs. A request for a
 // source's summary (response_format source_guide) gets fakeSourceGuide, one
 // for a query plan fakeQueryPlan.
-func fakeReplies(mux *http.ServeMux, file string, delay, planDelay, ctxDelay time.Duration, nctx int) {
+func fakeReplies(mux *http.ServeMux, file string, delay, planDelay, ctxDelay time.Duration, nctx int, hears string) {
 	mux.HandleFunc("/props", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, `{"default_generation_settings":{"n_ctx":%d,"params":{"temperature":0.8}},"total_slots":1,"modalities":{"vision":false}}`, cmp.Or(nctx, 8192))
+		fmt.Fprintf(w, `{"default_generation_settings":{"n_ctx":%d,"params":{"temperature":0.8}},"total_slots":1,"modalities":{"vision":false,"audio":%t}}`, cmp.Or(nctx, 8192), hears != "")
 	})
+	if hears != "" {
+		mux.HandleFunc("/v1/audio/transcriptions", func(w http.ResponseWriter, r *http.Request) {
+			_ = json.NewEncoder(w).Encode(map[string]any{"text": hears})
+		})
+	}
 	// About four bytes a token, like English prose.
 	mux.HandleFunc("/tokenize", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {

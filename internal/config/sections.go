@@ -351,8 +351,8 @@ func (cfg *Config) SetSection(name string, raw []byte, confirmed bool) (reason s
 
 // SensitiveChanges lists why importing n instead of cfg needs the admin's
 // password again: one reason per section whose change is sensitive, then a
-// host off this machine, a new API key and changed extra arguments of the
-// global settings and the instances.
+// host off this machine, a new API key, another backup folder and changed
+// extra arguments of the global settings and the instances.
 func (cfg *Config) SensitiveChanges(n *Config) []string {
 	cfg.Mu.RLock()
 	defer cfg.Mu.RUnlock()
@@ -367,6 +367,9 @@ func (cfg *Config) SensitiveChanges(n *Config) []string {
 	}
 	if keysAdded(cfg.APIKeys, n.APIKeys) {
 		out = append(out, "api_keys: "+whyKey)
+	}
+	if r := backupDirChange(cfg.Backup, n.Backup); r != "" {
+		out = append(out, "backup: "+r)
 	}
 	return append(out, instanceArgsChanges(cfg, n)...)
 }

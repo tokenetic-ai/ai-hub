@@ -16,6 +16,7 @@ import (
 
 	"github.com/tokenetic-ai/ai-hub/internal/config"
 	"github.com/tokenetic-ai/ai-hub/internal/logring"
+	"github.com/tokenetic-ai/ai-hub/internal/modelcheck"
 	"github.com/tokenetic-ai/ai-hub/internal/procgroup"
 	"github.com/tokenetic-ai/ai-hub/internal/textx"
 )
@@ -209,6 +210,9 @@ type InstanceStatus struct {
 	OutOfMemory bool `json:"oom,omitempty"`
 	// VRAM is filled in by the web layer for admins.
 	VRAM *instVRAM `json:"vram,omitempty"`
+	// Check is what the capability check found (filled in by the web layer
+	// for admins).
+	Check *CheckStatus `json:"check,omitempty"`
 	// Role is "image_reader" for the instance image_recognition runs,
 	// "image_gen" for image_generation's and "tts" for text_to_speech's.
 	Role string `json:"role,omitempty"`
@@ -756,3 +760,12 @@ func (inst *Instance) UpstreamTimeout() time.Duration {
 }
 
 const ChatTimeout = 10 * time.Minute
+
+// CheckStatus is a model's capability check (modelcheck) for the UI: the
+// result for its current configuration, whether one is running now, and why
+// the last try didn't finish.
+type CheckStatus struct {
+	Result   *modelcheck.Result `json:"result,omitempty"`
+	Checking bool               `json:"checking,omitempty"`
+	Error    string             `json:"error,omitempty"`
+}

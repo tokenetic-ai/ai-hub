@@ -12,6 +12,12 @@ become an admin, change anything or use the models. The page makes only that
 one account: if two browsers try at once, one gets it and the other is told
 to sign in. Your browser stays signed in, and from then on everyone signs in.
 
+Then a few **setup steps** follow: the three models that fit this machine
+best, best first (one tap downloads and starts the one you pick), accounts for your family with the address and QR
+code to give them, and extras to turn on. Every step can be skipped, and
+closing the page brings them back until you finish or skip them. **Settings →
+About → Run the setup steps again** opens them later.
+
 On a server without a browser, set the admin from the command line instead
 (it works while AI Hub runs, and makes `NAME` an admin if there's no such
 account):

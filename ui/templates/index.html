@@ -63,6 +63,7 @@
   <symbol id="i-chevl" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <symbol id="i-chevr" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></symbol>
   <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6M19.4 18.4a9 9 0 0 0 0-12.8"/></symbol>
   <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.13 1.58a.5.5 0 0 1 0 .96l-6.13 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/><path d="M20 3v4M22 5h-4M4 17v2M5 18H3"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
@@ -77,6 +78,10 @@
   <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol>
 </svg>
 
+<div class="wizard" id="wizard" role="dialog" aria-modal="true" aria-labelledby="wiz-title" hidden>
+  <div class="wiz-card" id="wiz-card"></div>
+</div>
+
 <div class="auth" id="auth" hidden>
   <form class="auth-card" id="auth-form">
     <span class="brand-mark"><svg><use href="#i-hub"/></svg></span>
@@ -89,6 +94,7 @@
     <div class="r-error" id="auth-err" hidden><svg class="i i-sm"><use href="#i-alert"/></svg><span></span></div>
     <button class="btn btn-primary" id="auth-go" type="submit">Sign in</button>
     <p class="hint auth-hint">Forgot your password? An admin can set a new one.</p>
+    <p class="auth-foot">AI Hub by <a href="https://tokenetic.ai/" target="_blank" rel="noopener">Tokenetic AI · tokenetic.ai</a></p>
   </form>
   <form class="auth-card" id="setup-form" hidden>
     <span class="brand-mark"><svg><use href="#i-hub"/></svg></span>
@@ -102,6 +108,7 @@
     <div class="r-error" id="setup-err" hidden><svg class="i i-sm"><use href="#i-alert"/></svg><span></span></div>
     <button class="btn btn-primary" id="setup-go" type="submit">Create admin account</button>
     <p class="hint auth-hint">Only admins change models and settings. Everyone else just chats.</p>
+    <p class="auth-foot">AI Hub by <a href="https://tokenetic.ai/" target="_blank" rel="noopener">Tokenetic AI · tokenetic.ai</a></p>
   </form>
 </div>
 
@@ -144,6 +151,12 @@
         <svg class="i"><use href="#i-restart"/></svg>
         <div class="grow"><b>Settings saved.</b> <span id="restart-bar-text">Some changes apply after AI Hub restarts.</span></div>
         <button class="btn btn-sm btn-primary" type="button" id="restart-btn">Restart AI Hub</button>
+      </div>
+      <div class="update-bar" id="update-bar" role="status" hidden>
+        <svg class="i"><use href="#i-download"/></svg>
+        <div class="grow" id="update-bar-text"></div>
+        <a class="btn btn-sm" id="update-notes" target="_blank" rel="noopener" hidden>What's new</a>
+        <button class="btn btn-sm btn-ghost" type="button" id="update-hide">Hide</button>
       </div>
       <!-- ============ DASHBOARD ============ -->
       <section class="page" id="page-dashboard" aria-labelledby="h-dash">
@@ -216,50 +229,92 @@
             <h1 id="h-models">Models</h1>
             <div class="page-sub"><span class="tag"><svg class="i i-sm"><use href="#i-drive"/></svg><span id="disk-sum"></span></span></div>
           </div>
+          <div class="seg models-view" id="models-view" role="group" aria-label="Show">
+            <button type="button" data-v="library" aria-pressed="true">Model library</button>
+            <button type="button" data-v="disk" aria-pressed="false">On disk</button>
+            <button type="button" data-v="hf" aria-pressed="false">Other repos</button>
+          </div>
         </div>
 
-        <div class="panel">
-          <div class="panel-head"><h2>Download from Hugging Face</h2><span class="sub">GGUF repos only</span></div>
-          <div class="panel-body">
-            <div class="dl-grid">
-              <div class="field">
-                <label for="dl-repo">Repository</label>
-                <div class="input-wrap">
-                  <svg class="i i-sm"><use href="#i-search"/></svg>
-                  <input class="input mono" id="dl-repo" placeholder="owner/model-GGUF, e.g. unsloth/Qwen3-0.6B-GGUF" autocomplete="off" spellcheck="false">
+        <div class="panel job" id="job" hidden>
+          <div class="job-top">
+            <span class="job-name" id="job-name"></span>
+            <span class="pill st-downloading" id="job-pill"><span class="dot"></span><span>Downloading</span></span>
+            <span style="flex:1"></span>
+            <button class="btn btn-sm btn-ghost" id="job-log-btn" aria-expanded="false">Show log</button>
+            <button class="btn btn-sm btn-danger" id="job-stop"><svg class="i i-sm"><use href="#i-stop"/></svg>Stop</button>
+          </div>
+          <div class="progress" id="job-progress"><i style="width:0%"></i></div>
+          <div class="job-stats"><span id="job-bytes"></span><span id="job-elapsed"></span></div>
+          <div class="job-log" id="job-log" hidden></div>
+        </div>
+
+        <div data-view="library">
+          <div class="panel rec-panel" id="rec-panel" hidden>
+            <div class="panel-head"><h2>Recommended for this machine</h2><span class="sub" id="rec-hw"></span></div>
+            <div class="panel-body"><div class="rec-grid" id="rec-list"></div></div>
+          </div>
+
+          <div id="cat" hidden>
+            <div class="section-title"><h2>Popular right now</h2><span class="sub" id="cat-pop-sub"></span></div>
+            <div class="cat-grid" id="cat-popular"></div>
+
+            <div class="section-title"><h2>All models</h2><span class="sub" id="cat-count"></span></div>
+            <div class="cat-bar">
+              <div class="input-wrap"><svg class="i i-sm"><use href="#i-search"/></svg><input class="input" id="cat-q" type="search" placeholder="Search models or makers" autocomplete="off" spellcheck="false" aria-label="Search models or makers"></div>
+              <div class="cat-filters" role="group" aria-label="Show only">
+                <button type="button" class="filt" data-f="fits" aria-pressed="true">Fits this machine</button>
+                <button type="button" class="filt" data-f="vision" aria-pressed="false">Sees images</button>
+                <button type="button" class="filt" data-f="thinking" aria-pressed="false">Thinks first</button>
+                <button type="button" class="filt" data-f="code" aria-pressed="false">Code</button>
+              </div>
+              <select class="input cat-sort" id="cat-sort" aria-label="Sort by">
+                <option value="popular">Most popular</option>
+                <option value="new">Newest</option>
+                <option value="name">Name</option>
+              </select>
+            </div>
+            <div class="cat-legend" aria-hidden="true"><span><i class="dot ok"></i>Fits</span><span><i class="dot tight"></i>Only just fits, or slow here</span><span><i class="dot no"></i>Too big for this machine</span></div>
+            <div class="cat-grid" id="cat-all"></div>
+            <div class="cat-more"><button class="btn" type="button" id="cat-more" hidden></button></div>
+            <p class="hint cat-source" id="rec-source"></p>
+          </div>
+        </div>
+
+        <div data-view="hf" hidden>
+          <div class="panel">
+            <div class="panel-head"><h2>Download from Hugging Face</h2><span class="sub">Any GGUF repo, not only Unsloth's</span></div>
+            <div class="panel-body">
+              <div class="dl-grid">
+                <div class="field">
+                  <label for="dl-repo">Repository</label>
+                  <div class="input-wrap">
+                    <svg class="i i-sm"><use href="#i-search"/></svg>
+                    <input class="input mono" id="dl-repo" placeholder="owner/model-GGUF, e.g. unsloth/Qwen3-0.6B-GGUF" autocomplete="off" spellcheck="false">
+                  </div>
                 </div>
+                <button class="btn" id="dl-find">Find quants</button>
               </div>
-              <button class="btn" id="dl-find">Find quants</button>
-            </div>
-            <div class="quants" id="quants" role="group" aria-label="Quantization"></div>
-            <div class="dl-foot">
-              <span class="hint">Saves to <span class="mono" id="cache-dir">…</span></span>
-              <button class="btn btn-primary" id="dl-start" disabled><svg class="i i-sm"><use href="#i-download"/></svg><span id="dl-start-lbl">Download</span></button>
-            </div>
-            <div class="job" id="job" hidden>
-              <div class="job-top">
-                <span class="job-name" id="job-name"></span>
-                <span class="pill st-downloading" id="job-pill"><span class="dot"></span><span>Downloading</span></span>
-                <span style="flex:1"></span>
-                <button class="btn btn-sm btn-ghost" id="job-log-btn" aria-expanded="false">Show log</button>
-                <button class="btn btn-sm btn-danger" id="job-stop"><svg class="i i-sm"><use href="#i-stop"/></svg>Stop</button>
+              <div class="quants" id="quants" role="group" aria-label="Quantization"></div>
+              <div class="dl-foot">
+                <span class="hint">Saves to <span class="mono" id="cache-dir">…</span></span>
+                <button class="btn btn-primary" id="dl-start" disabled><svg class="i i-sm"><use href="#i-download"/></svg><span id="dl-start-lbl">Download</span></button>
               </div>
-              <div class="progress" id="job-progress"><i style="width:0%"></i></div>
-              <div class="job-stats"><span id="job-bytes"></span><span id="job-elapsed"></span></div>
-              <div class="job-log" id="job-log" hidden></div>
             </div>
           </div>
         </div>
 
-        <div class="section-title">
-          <h2>On disk</h2>
-          <span class="sub" id="lib-sub"></span>
-          <div class="right lib-tools">
-            <div class="input-wrap"><svg class="i i-sm"><use href="#i-search"/></svg><input class="input" id="lib-filter" placeholder="Filter models" style="height:34px;min-width:200px"></div>
+        <div data-view="disk" hidden>
+          <div class="section-title">
+            <h2>On disk</h2>
+            <span class="sub" id="lib-sub"></span>
+            <div class="right lib-tools">
+              <div class="input-wrap"><svg class="i i-sm"><use href="#i-search"/></svg><input class="input" id="lib-filter" placeholder="Filter models" style="height:34px;min-width:200px"></div>
+            </div>
           </div>
+          <div class="panel disks" id="disks" hidden></div>
+          <div class="panel" id="lib"></div>
         </div>
-        <div class="panel disks" id="disks" hidden></div>
-        <div class="panel" id="lib"></div>
       </section>
       <!-- ============ DOCS ============ -->
       <section class="page" id="page-docs" aria-labelledby="h-docs">
@@ -358,6 +413,10 @@
                     <button type="button" class="size-pick lora-chip" id="lora-chip" hidden title="LoRAs: styles and skills added to the image model"><svg class="i i-sm"><use href="#i-layers"/></svg><span id="lora-chip-text">LoRA</span></button>
                     <button type="button" class="size-pick enhance-btn" id="enhance-btn" hidden><svg class="i i-sm"><use href="#i-sparkle"/></svg><span id="enhance-text">Enhance</span></button>
                     <span class="grow"></span>
+                    <span class="mic-rec" id="mic-rec" role="status" hidden><span class="mic-dot"></span><span id="mic-time">0:00</span><button type="button" class="icon-btn" id="mic-cancel" title="Cancel the recording" aria-label="Cancel the recording"><svg class="i i-sm"><use href="#i-x"/></svg></button></span>
+                    <button type="button" class="icon-btn talk-btn" id="talk-btn" aria-pressed="false" hidden title="Read replies to spoken messages aloud" aria-label="Read replies to spoken messages aloud"><svg class="i"><use href="#i-volume"/></svg></button>
+                    <button type="button" class="icon-btn mic-btn" id="mic-btn" hidden title="Speak instead of typing" aria-label="Speak instead of typing"><svg class="i"><use href="#i-mic"/></svg></button>
+                    <input type="file" id="mic-file" accept="audio/*" capture hidden>
                     <button class="send" id="send" type="submit" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></button>
                   </div>
                 </div>
@@ -440,6 +499,7 @@
             <a href="#s-ondemand" class="adv">Load on request</a>
             <a href="#s-ram" class="adv">Keep models in RAM</a>
             <a href="#s-file" class="adv">Config file</a>
+            <a href="#s-backup">Backup</a>
             <a href="#s-about">About</a>
           </nav>
           <div>
@@ -669,12 +729,43 @@
                 </div>
               </section>
 
+              <section class="panel set-section" id="s-backup">
+                <div class="panel-head"><h2>Backup</h2><span class="sub">Everyone's accounts and chats, the settings and Docs, in one file</span></div>
+                <div class="panel-body">
+                  <div class="toggle-row">
+                    <div><div class="label" style="color:var(--text-primary)">Download a backup</div><div class="hint">One file with everything a restore needs. It holds everyone's passwords (scrambled), the secrets and the API keys, so it asks for your password: keep it somewhere safe. Models aren't in it; they download again.</div></div>
+                    <button class="btn" type="button" id="backup-download"><svg class="i i-sm"><use href="#i-download"/></svg>Download backup</button>
+                  </div>
+                  <div class="toggle-row">
+                    <div><div class="label" style="color:var(--text-primary)" id="backup-on-label">Back up every night</div><div class="hint" id="backup-on-hint">Into a folder on this machine, keeping the newest ones.</div></div>
+                    <label class="switch"><input type="checkbox" id="backup-on" aria-labelledby="backup-on-label"><span></span></label>
+                  </div>
+                  <div class="grid-3">
+                    <div class="field"><label for="backup-dir">Folder</label><input class="input mono" id="backup-dir" spellcheck="false"><span class="hint">A full path. Another disk is safer. A new folder asks for your password</span></div>
+                    <div class="field"><label for="backup-time">Every day at</label><input class="input" type="time" id="backup-time"><span class="hint">This machine's time</span></div>
+                    <div class="field"><label for="backup-keep">Keep</label><input class="input num" id="backup-keep" inputmode="numeric"><span class="hint">The newest backups; older ones are deleted</span></div>
+                  </div>
+                  <div class="toggle-row">
+                    <div><div class="label" id="backup-docs-label">Include the Docs search index</div><div class="hint">Bigger, but a restore needn't read every document again.</div></div>
+                    <label class="switch"><input type="checkbox" id="backup-docs" aria-labelledby="backup-docs-label"><span></span></label>
+                  </div>
+                  <div class="backup-actions"><button class="btn btn-primary" type="button" id="backup-save">Save</button><button class="btn" type="button" id="backup-now">Back up now</button><span class="hint" id="backup-note" aria-live="polite"></span></div>
+                  <div class="backup-list" id="backup-list"></div>
+                  <details class="backup-restore"><summary>Restoring a backup</summary><div id="backup-restore"></div></details>
+                </div>
+              </section>
+
               <section class="panel set-section" id="s-about">
                 <div class="panel-head"><h2>About</h2><span class="sub">Who makes AI Hub, and how you may use it</span></div>
                 <div class="panel-body about">
                   <div class="about-head">
                     <span class="brand-mark"><svg><use href="#i-hub"/></svg></span>
                     <div><b>AI Hub</b><span>A product of <a href="https://tokenetic.ai" target="_blank" rel="noopener">Tokenetic AI Inc.</a></span><span class="hint" id="about-build"></span></div>
+                  </div>
+                  <div class="about-rerun"><button class="btn btn-sm" type="button" id="wizard-again">Run the setup steps again</button><span class="hint">Model, family accounts and extras, as after the first start.</span></div>
+                  <div class="toggle-row about-update" id="about-update">
+                    <div><div class="label" id="update-check-label">Tell me when a new version is out</div><div class="hint" id="update-check-hint">Once a day, AI Hub asks GitHub for its newest version. Only the version number is sent.</div></div>
+                    <label class="switch"><input type="checkbox" id="update-check" aria-labelledby="update-check-label"><span></span></label>
                   </div>
                   <p>AI Hub runs AI models on your own computer and shares them with your family or team: chat, documents, pictures and voices, on hardware you control.</p>
                   <p>Tokenetic takes AI from analysis to production: it maps business processes, selects and evaluates the right models, builds the training data, fine-tunes, benchmarks and deploys them on infrastructure you control.</p>
@@ -922,6 +1013,7 @@
 .swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 </style>
 <script src="/static/docread.js?v={{.V}}"></script>
+<script src="/static/voice.js?v={{.V}}"></script>
 <script src="/static/app.js?v={{.V}}"></script>
 </body>
 </html>

@@ -12,6 +12,16 @@ cover that software, not AI Hub. Their full texts are at the end.
 
 ## 1. Code and text adapted for AI Hub
 
+- **ODS memory estimate and model layouts.** `internal/catalog/memory.go` is
+  ODS's memory estimate (`model_memory.py`, from the
+  [ODS](https://github.com/Osmantic/ODS) project, commit cc2dd82f7) rewritten
+  in Go, and `internal/catalog/pick.go` uses ODS's memory classes and the
+  share of memory a model may use (`scripts/select-model.py`), under the
+  Apache License 2.0. In `internal/catalog/catalog.json`, the attention
+  layouts of the models marked `"layout_source": "ods"` are ODS's, from its
+  `config/model-library.json`, under the same licence. The rest of that file
+  is built from Unsloth's public model repos on Hugging Face; each model has
+  its own licence, which the Models page shows.
 - **FLUX.3 klein prompt upsampler.** `internal/enhancer/pup_system_prompts.json`
   is Black Forest Labs' `system_prompts.json` from
   [black-forest-labs/flux-3-image-klein-pup](https://huggingface.co/black-forest-labs/flux-3-image-klein-pup)

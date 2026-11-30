@@ -3,8 +3,6 @@ package imagegen
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,9 +15,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
-	"os"
 	"path"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -344,57 +340,9 @@ func (g *ImageGen) download(f config.ImageFile, pr hfcache.Progress) error {
 }
 
 // FetchPinnedFile fetches one file into the hub cache at its pinned commit,
-// checks its size and SHA-256, and only then gives it its final name.
+// checking its size and SHA-256 (hfcache.FetchPinned).
 func FetchPinnedFile(ctx context.Context, f config.ImageFile, pr hfcache.Progress) error {
-	if _, ok := f.LocalPath(); ok {
-		return nil // another model fetched it
-	}
-	if err := config.ValidateRepo(f.Repo); err != nil {
-		return err
-	}
-	dir := f.SnapshotDir(f.Rev)
-	dest := filepath.Join(dir, filepath.FromSlash(f.Path))
-	if !strings.HasPrefix(filepath.Clean(dest), filepath.Clean(dir)+string(os.PathSeparator)) {
-		return fmt.Errorf("unsafe path %q", f.Path)
-	}
-	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
-		return err
-	}
-	tmp := dest + ".incomplete"
-	defer os.Remove(tmp)
-	pr.Log(fmt.Sprintf("downloading %s from %s (%d MB)", path.Base(f.Path), f.Repo, f.Size>>20))
-	u := hfcache.HfResolveBase + "/" + f.Repo + "/resolve/" + f.Rev + "/" + hfcache.FileURLPath(f.Path)
-	if err := hfcache.DownloadToFile(ctx, u, tmp, pr); err != nil {
-		return err
-	}
-	if err := checkFileHash(tmp, f.Size, f.SHA256); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, dest); err != nil {
-		return err
-	}
-	pr.Log("fetched " + path.Base(f.Path))
-	return nil
-}
-
-func checkFileHash(p string, size int64, want string) error {
-	fh, err := os.Open(p)
-	if err != nil {
-		return err
-	}
-	defer fh.Close()
-	h := sha256.New()
-	n, err := io.Copy(h, fh)
-	if err != nil {
-		return err
-	}
-	if n != size {
-		return fmt.Errorf("got %d bytes, expected %d", n, size)
-	}
-	if got := hex.EncodeToString(h.Sum(nil)); got != want {
-		return fmt.Errorf("the file is corrupt (SHA-256 %s, expected %s)", got, want)
-	}
-	return nil
+	return hfcache.FetchPinned(ctx, f, pr)
 }
 
 // ImageStats is what an image reply records in its variant's stats.

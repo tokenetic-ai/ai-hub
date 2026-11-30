@@ -1,6 +1,8 @@
 # Text to speech
 
-With a voice model, a play button under each chat reply reads it aloud. The
+With a voice model, a play button under each chat reply reads it aloud (and
+with a model that hears, talk mode reads the replies to spoken messages
+aloud by itself: see [Speak instead of typing](chat.md#speak-instead-of-typing)). The
 voice and language are set for every chat under Settings → Chat, and can be
 changed for one chat under its Chat settings → Read aloud. Other apps can use `POST /v1/audio/speech` (OpenAI style, MP3 by
 default with ffmpeg installed, else WAV; see

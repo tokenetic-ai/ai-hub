@@ -1,8 +1,9 @@
-# VRAM check and load on request
+# VRAM check, load on request and the capability check
 
 AI models need a lot of memory on the graphics card (VRAM). This page
-explains how AI Hub checks that a model fits before it starts one, and how
-several models can share a card by loading only when they're needed.
+explains how AI Hub checks that a model fits before it starts one, how
+several models can share a card by loading only when they're needed, and
+how AI Hub tests what each model can really do.
 
 ## VRAM check
 
@@ -237,6 +238,34 @@ image_generation:
     - {model: flux2-klein-4b, gpu_ids: [0], load: on_demand}
     - {model: z-image-turbo, gpu_ids: [0], load: on_demand}
 ```
+
+## What a model can do (the capability check)
+
+A model's chat template says what it supports, but not whether it really
+works. So the first time a chat model is ready with new settings, AI Hub
+asks it a few short questions, taking well under a minute:
+
+- **Answers:** a plain question, timed: the **tokens/s** label.
+- **Uses tools:** it is offered a pretend weather tool and must call it
+  with sensible arguments, both in one answer and while streaming. Web
+  search, Docs and MCP tools all depend on this.
+- **Sees pictures** (only for models with a picture projector): what colour
+  a red square is.
+- **Thinking off** (only for models that think): with the chat's Thinking
+  switch off, it must answer without thinking.
+
+The Instances page shows the results under each model ("✓ Uses tools",
+"✗ Can't use tools", "38 tokens/s"), with a warning when tools failed; the
+chat's model list shows them too, and the message box shows **Tools may
+fail** when the model's template claims tools but the test failed. **Test
+again** asks again, for example after updating llama.cpp.
+
+The check runs only while the model has nothing else to do: it never loads
+a sleeping model, never keeps one loaded, and stops at once when someone
+starts chatting, trying again a little later. Its questions aren't counted
+on the dashboard. Results are kept per model setup (model file, arguments,
+GPUs), so changing a model's settings checks it again; image, voice and Docs
+models aren't checked.
 
 ---
 

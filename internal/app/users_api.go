@@ -87,6 +87,8 @@ func (ws *WebServer) handleAuthMe(w http.ResponseWriter, r *http.Request) {
 	resp := map[string]any{"accounts": ws.users.Enabled(), "setup": ws.setupPending(), "user": nil, "boot": ws.bootID}
 	if u := auth.UserOf(r); u != auth.Anonymous {
 		resp["user"] = u
+		// The setup steps after the first account, for admins only.
+		resp["wizard"] = auth.IsAdmin(r) && ws.wizardPending()
 	}
 	httpx.WriteJSON(w, http.StatusOK, resp)
 }
@@ -267,6 +269,7 @@ func (ws *WebServer) handleUsers(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			auth.SetSessionCookie(w, r, token)
+			ws.setWizard("pending")
 			ws.Mgr.Events.Add(supervisor.EvConfig, "", fmt.Sprintf("first account %s added: everyone signs in from now on", u.Name))
 			log.Printf("[auth] first account %s added; signing in is required from now on", auth.LogName(u.Name))
 		} else {

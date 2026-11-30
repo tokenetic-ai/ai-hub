@@ -34,6 +34,9 @@ type V1API struct {
 	ImageFiles *blobCache
 	// audioCaps remembers which instances hear audio (name -> audioCap).
 	audioCaps sync.Map
+	// askedAudio: the runs (name@start) LocalHearing already asked about in
+	// the background.
+	askedAudio sync.Map
 	// audioReplies holds spoken chat replies' transcripts (id -> audioReply).
 	audioReplies sync.Map
 	// bgJobs are background responses being generated (id -> *bgJob).

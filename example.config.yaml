@@ -73,6 +73,24 @@ ram_cache:
   budget_gb: 0
   reserve_gb: 16
   lock: false
+
+# Nightly backup (Settings > Backup): once a day after `time`, a backup of the
+# accounts, chats, settings, secrets and Docs goes into `dir` (default: backups
+# next to this file), keeping the newest `keep`. A backup holds everyone's
+# passwords (scrambled) and the API keys: a new dir asks for the admin's
+# password. Applies at once.
+# backup:
+#   enabled: false
+#   dir: /srv/ai-hub-backups
+#   time: "03:00"
+#   keep: 7
+#   docs_index: true   # include the Docs search index (rag.db)
+
+# New versions (Settings > About): once a day AI Hub asks GitHub for its newest
+# release and shows admins a bar when one is out (red for a security fix).
+# Only the version number is sent. Release builds only; applies at once.
+# updates:
+#   check: true
 #   - -np
 #   - "1"
 #   - -ub

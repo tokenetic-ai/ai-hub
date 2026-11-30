@@ -222,8 +222,8 @@ function go(p, replace = true) {
   }
   if (shown === 'docs') loadProjects();
   if (p === 'dashboard') loadDash(!D.data);
-  if (p === 'models') { loadModels(); pollDownload(); }
-  if (p === 'config') { loadSettings(); loadUsers(); loadMCP(); loadSections(); loadServices(); loadCrawlStatus(); }
+  if (p === 'models') { loadModels(); pollDownload(); loadRec(); }
+  if (p === 'config') { loadSettings(); loadUsers(); loadMCP(); loadSections(); loadServices(); loadCrawlStatus(); loadBackup(); }
   if (p === 'instances') { refresh(); loadConfigs(); }
   if (replace && location.hash !== '#' + where) history.replaceState(null, '', '#' + where);
 }
@@ -327,6 +327,8 @@ async function refresh() {
     applyDocsNav();
     renderRestartBar();
     renderAbout();
+    renderUpdate();
+    renderMic();
     if (gp) { S.gpus = gp.gpus || []; S.gpuBackend = gp.backend || ''; S.gpuErr = gp.error || ''; }
     for (const x of S.instances) {
       const h = S.hist[x.name] || (S.hist[x.name] = { h: Array(36).fill(0), lastTotal: null, lastAt: 0 });
@@ -459,7 +461,27 @@ const enhances = x => !!x && (isEnhancer(x) || (enhancerInfo() || {}).instance =
 const fileOnly = x => isReader(x) || isImageGen(x) || isTTS(x) || isEnhancer(x) || isDocModel(x);
 const bootsWith = x => fileOnly(x) || !!(confOf(x.name) || {}).auto_start;
 const odOn = () => !!(S.status && S.status.on_demand);
-function rowSig(x) { return [x.state, x.model, x.port, (x.gpu_ids || []).join(','), bootsWith(x), x.role || '', enhances(x), x.last_error, S.lastLog[x.name] || '', x.load, stateView(x)[0], odOn(), x.preload ? 1 : 0, x.ram_pct == null ? '' : x.ram_pct, (x.warnings || []).join(';')].join('|'); }
+function rowSig(x) { const c = x.check || {}; return [x.state, x.model, x.port, (x.gpu_ids || []).join(','), bootsWith(x), x.role || '', enhances(x), x.last_error, S.lastLog[x.name] || '', x.load, stateView(x)[0], odOn(), x.preload ? 1 : 0, x.ram_pct == null ? '' : x.ram_pct, (x.warnings || []).join(';'), x.check ? 1 : 0, c.checking ? 1 : 0, c.error || '', (c.result || {}).at || ''].join('|'); }
+/* checkRow is what the capability check found when the model first ran with
+   these settings (admins): does it really use tools, see pictures, and how
+   fast it writes; with Test again. */
+const usesTools = r => !!r && r.tools.status === 'pass' && r.tools_stream.status === 'pass';
+function checkRow(x) {
+  const c = x.check; if (!c) return '';
+  const r = c.result;
+  const chip = (ok, yes, no, why) => `<span class="chip check ${ok ? 'ok' : 'bad'}"${why ? ` title="${esc(why)}"` : ''}>${ok ? '✓' : '✗'} ${ok ? yes : no}</span>`;
+  let h = '';
+  if (r) {
+    if (r.answers.status === 'fail') h += chip(false, '', `Didn't answer`, r.answers.why);
+    h += chip(usesTools(r), 'Uses tools', "Can't use tools", r.tools.why || r.tools_stream.why);
+    if (r.vision.status !== 'skip') h += chip(r.vision.status === 'pass', 'Sees pictures', "Doesn't see pictures", r.vision.why);
+    if (r.tok_s) h += `<span class="chip check" title="How fast it wrote in the test">${Math.round(r.tok_s)} tokens/s</span>`;
+  }
+  const note = c.checking ? 'Testing what it can do…' : !r ? `Not tested yet${c.error ? `: ${c.error}` : ''}` : '';
+  const btn = `<button class="btn btn-sm btn-ghost" data-act="check"${c.checking || x.state !== 'running' ? ' disabled' : ''} title="${x.state === 'running' ? 'Ask it a few short questions again' : 'Start it to test it'}">${r ? 'Test again' : 'Test it'}</button>`;
+  const warn = r && !usesTools(r) && r.answers.status === 'pass' ? `<div class="r-error r-warn">${icon('alert')}<span>It failed the tool test${r.tools.why || r.tools_stream.why ? ` (${esc(r.tools.why || r.tools_stream.why)})` : ''}: web search, Docs and MCP tools may not work with this model.</span></div>` : '';
+  return `<div class="r-check">${h}${note ? `<span class="hint">${esc(note)}</span>` : ''}${btn}</div>${warn}`;
+}
 /* ramChip says how much of an on-request model's files the RAM tier holds
    (Settings > Keep models in RAM), so its next load reads RAM, not disk. */
 function ramChip(x) {
@@ -498,6 +520,7 @@ function rowHtml(x) {
         <button class="icon-btn more" data-act="menu" title="More" aria-label="More actions for ${esc(x.name)}" aria-haspopup="menu">${icon('more', 'i')}</button>
       </div>
     </div>
+    ${checkRow(x)}
     ${(x.warnings || []).map(w => `<div class="r-error r-warn">${icon('alert')}<span>${esc(w)}</span></div>`).join('')}
     ${x.last_error && st !== 'running' ? `<div class="r-error">${icon('alert')}<span>Last exit: <code>${esc(x.last_error)}</code>${log ? `. Log: <code>${esc(log)}</code>` : ''}</span><button class="btn btn-sm btn-ghost" data-act="logs" style="color:inherit">Open logs</button></div>` : ''}
   </div>`;
@@ -623,6 +646,10 @@ $('#roster').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const name = b.closest('.r-item').dataset.name, a = b.dataset.act;
   if (a === 'logs') openLogs(name);
+  else if (a === 'check') {
+    b.disabled = true;
+    api(`/api/instances/${encodeURIComponent(name)}/check`, { method: 'POST' }).then(() => { toast(`Testing ${name}…`); refresh(); }, er => { b.disabled = false; toastErr(`Couldn't test ${name}`, er); });
+  }
   else if (a === 'menu' && fileOnly(byName(name))) openMenu(b, [
     ['link', 'Copy model id', () => copy(name, 'Model id copied')],
     ['sliders', 'Change in Settings', () => { go('config'); requestAnimationFrame(() => $('#s-docs').scrollIntoView({ behavior: 'smooth', block: 'start' })); }],
@@ -902,10 +929,188 @@ async function pollDownload() {
   try { S.dl = await api('/api/models/download/status'); } catch (_) {}
   renderJob();
   const active = S.dl && S.dl.active;
-  if (dlWasActive && !active) { loadModels(true); if (S.dl && S.dl.status === 'done') toast(`Downloaded ${S.dl.repo}:${S.dl.quant}`); if (S.dl && S.dl.status === 'failed') toast(`Download failed: ${S.dl.repo}`, true); }
+  if (dlWasActive && !active) {
+    loadModels(true); loadRec(); loadConfigs(); refresh();
+    const last = ((S.dl && S.dl.logs) || []).slice(-2).join(' ');
+    if (S.dl && S.dl.status === 'done') toast(/is ready: open the chat/.test(last) ? 'The model is ready: open the chat' : `Downloaded ${S.dl.repo}:${S.dl.quant}`);
+    if (S.dl && S.dl.status === 'failed') toast(`Not set up: ${((S.dl.logs || []).slice(-1)[0] || S.dl.repo)}`, true);
+  }
   dlWasActive = !!active;
   if (active) dlTimer = setTimeout(pollDownload, 2000);
 }
+/* Model library: every chat model Unsloth publishes as GGUF, grouped by
+   family and fitted to this machine in each quality; the three recommended
+   for it; one click downloads a model (pinned, checked) and sets it up as an
+   Always-on instance. The download shows at the top of the page. */
+let REC = null;
+const CAT = { q: '', f: new Set(['fits']), sort: 'popular', more: false, sel: {}, quant: {} };
+async function loadRec() {
+  if (!admin()) return;
+  try { REC = await api('/api/catalog'); } catch (_) { return; }
+  REC.fams = catFamilies(REC.models || []);
+  renderRec();
+}
+function catFamilies(models) {
+  const by = new Map();
+  for (const m of models) {
+    const k = m.maker + '|' + m.family;
+    let f = by.get(k);
+    if (!f) { f = { name: m.family, maker: m.maker, models: [], downloads: 0, created: '' }; by.set(k, f); }
+    f.models.push(m); f.downloads += m.downloads; if (m.created > f.created) f.created = m.created;
+  }
+  const out = [...by.values()];
+  out.forEach((f, i) => {
+    f.i = i;
+    f.models.sort((a, b) => a.params_b - b.params_b || a.name.length - b.name.length || a.name.localeCompare(b.name));
+    f.fits = f.models.some(m => m.best);
+    f.text = (f.name + ' ' + f.maker + ' ' + f.models.map(m => m.name).join(' ')).toLowerCase();
+  });
+  return out;
+}
+const fmtFile = b => fmtSize(b / 1048576);
+const bestVariant = m => m.variants.find(v => v.quant === m.best);
+// fitOf: ok (fits with room at 4-bit or better, answers at a good pace),
+// tight (only at a short context or a lower quality, or slowly), or no.
+const LOW_BITS = ['1-bit', '2-bit', '3-bit'];
+function fitOf(m) {
+  const v = bestVariant(m);
+  return !v ? 'no' : v.comfortable && m.fast && !LOW_BITS.includes(v.bits) ? 'ok' : 'tight';
+}
+function sizeLabel(m) { return m.size_label || (m.params_b ? (m.params_b >= 1 ? +m.params_b.toFixed(1) : Math.round(m.params_b * 1000) + 'M') + (m.params_b >= 1 ? 'B' : '') : m.name); }
+function capsHtml(m) {
+  const t = [];
+  if (m.vision) t.push(['vision', 'Sees images', 'Looks at pictures you attach']);
+  if (m.thinking) t.push(['think', 'Thinks first', 'Can reason step by step before it answers']);
+  if (m.tools) t.push(['', 'Uses tools', 'Can search the web and use AI Hub\'s tools']);
+  if (m.code) t.push(['code', 'Code', 'Made for programming']);
+  if (m.moe) t.push(['', 'Fast for its size', 'A mixture of experts: it uses only part of itself for each word']);
+  if (m.context_length >= 131072) t.push(['', `${kctx(m.context_length)} context`, 'The most text it can keep in mind at once, in tokens']);
+  return t.map(([c, l, h]) => `<span class="cap ${c}" title="${esc(h)}">${esc(l)}</span>`).join('');
+}
+function licHtml(m) {
+  if (!m.license) return '';
+  return m.commercial ? `<span class="hint" title="The model's own licence">${esc(m.license)}</span>`
+    : `<a class="cap warn" href="${esc(m.url)}" target="_blank" rel="noopener" title="Its licence (${esc(m.license)}) may limit business use: read it on the model's page">Check the licence before business use</a>`;
+}
+function installBtn(m, v, primary) {
+  const busy = REC && REC.busy;
+  if (v.instance) return `<a class="btn" href="#chat">Open chat</a><span class="hint">Set up as ${esc(v.instance)}</span>`;
+  if (!v.fits) return '<span class="hint">Too big for this machine</span>';
+  return `<button class="btn${primary ? ' btn-primary' : ''}" data-install="${esc(m.id)}" data-quant="${esc(v.quant)}"${busy ? ' disabled title="One download at a time"' : ''}>${icon('download', 'i i-sm')}${v.downloaded ? 'Set up' : 'Download and set up'}</button>`;
+}
+function recCard(m, best) {
+  const v = bestVariant(m) || m.variants[0];
+  return `<div class="rec-card${best ? ' best' : ''}">
+    ${best ? '<span class="rec-badge">Best for this machine</span>' : ''}
+    <div class="rec-title">${esc(m.name)}</div>
+    <div class="rec-sub">${esc(m.maker)} · ${esc(v.bits)} · ${esc(fmtFile(v.size_bytes))} download${v.parts ? ` in ${v.parts} files` : ''}</div>
+    <div class="caps">${capsHtml(m)}</div>
+    <p class="hint">${esc(m.reason || '')}</p>
+    <div class="rec-act">${installBtn(m, v, best)}${licHtml(m)}</div></div>`;
+}
+function famHue(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+// famDefault: the biggest size that fits well (the plain one of same-sized
+// variants), else the biggest that fits at all, else the smallest.
+function famDefault(f) {
+  const ok = f.models.filter(m => m.best), good = ok.filter(m => fitOf(m) === 'ok'), from = good.length ? good : ok;
+  if (!from.length) return f.models[0].id;
+  const top = Math.max(...from.map(m => m.params_b));
+  return from.find(m => m.params_b === top).id;
+}
+function famCard(f) {
+  const m = f.models.find(x => x.id === CAT.sel[f.i]) || f.models.find(x => x.id === famDefault(f));
+  const v = m.variants.find(x => x.quant === CAT.quant[m.id]) || bestVariant(m) || m.variants[0];
+  const sizes = f.models.length > 1 ? `<div class="fam-sizes" role="group" aria-label="Size">${f.models.map(x =>
+    `<button type="button" class="size ${fitOf(x)}" data-size="${esc(x.id)}" aria-pressed="${x.id === m.id}" title="${esc(x.name)}: ${fitOf(x) === 'no' ? 'too big for this machine' : fitOf(x) === 'ok' ? 'fits' : 'only just fits, or slow here'}">${esc(sizeLabel(x))}</button>`).join('')}</div>` : '';
+  const hw = REC.hardware;
+  const fit = !v.fits ? `Too big for this machine: a model may use about ${hw.capacity_gb} GB here.`
+    : `Needs about ${Math.ceil(v.required_gb)} GB at a ${kctx(v.context)} context${v.comfortable ? '' : ', a short one: it only just fits'}.${v.quant === m.best && !m.fast ? ' It may answer slowly on this machine.' : ''}`;
+  const opts = m.variants.map(x => `<option value="${esc(x.quant)}"${x.quant === v.quant ? ' selected' : ''}${x.fits ? '' : ' disabled'}>${esc(x.bits)} · ${esc(fmtFile(x.size_bytes))}${x.quant === m.best ? ' · suggested' : ''}${x.fits ? '' : ' · too big'}</option>`).join('');
+  return `<article class="fam" data-fam="${f.i}">
+    <div class="fam-head"><span class="fam-mark" style="--h:${famHue(f.maker)}" aria-hidden="true">${esc((f.maker || '?')[0])}</span>
+      <div class="fam-id"><div class="fam-name">${esc(f.name)}</div><div class="fam-maker">${esc(f.maker)}</div></div>
+      <span class="fam-pop" title="Downloads from Hugging Face in the 30 days before ${esc(REC.source.fetched)}">${icon('download', 'i i-sm')}${fmtCount(f.downloads)}</span></div>
+    ${sizes}
+    <div class="caps">${capsHtml(m)}</div>
+    <div class="fam-pick">
+      <div class="fam-line"><b>${esc(m.name)}</b> <span class="hint">· ${esc(v.quant)}${v.parts ? ` · ${v.parts} files` : ''}</span></div>
+      <div class="hint">${esc(fit)}</div>
+      <div class="fam-act">${installBtn(m, v, false)}
+        <select class="input fam-q" data-q="${esc(m.id)}" aria-label="Quality of ${esc(m.name)}">${opts}</select>
+        <a class="icon-btn outlined" href="${esc(m.url)}" target="_blank" rel="noopener" title="Model card on Hugging Face" aria-label="Model card of ${esc(m.name)} on Hugging Face">${icon('link', 'i i-sm')}</a></div>
+      ${m.commercial ? '' : licHtml(m)}
+    </div></article>`;
+}
+function catShown() {
+  const q = CAT.q.trim().toLowerCase(), f = CAT.f;
+  let list = REC.fams.filter(x => (!q || q.split(/\s+/).every(w => x.text.includes(w)))
+    && (!f.has('fits') || x.fits)
+    && (!f.has('vision') || x.models.some(m => m.vision))
+    && (!f.has('thinking') || x.models.some(m => m.thinking))
+    && (!f.has('code') || x.models.some(m => m.code)));
+  const by = { popular: (a, b) => b.downloads - a.downloads, new: (a, b) => b.created.localeCompare(a.created) || b.downloads - a.downloads, name: (a, b) => a.name.localeCompare(b.name) };
+  return list.sort(by[CAT.sort] || by.popular);
+}
+function renderCat() {
+  if (!REC || !REC.fams) return;
+  const shown = catShown(), cap = CAT.more ? shown.length : 24;
+  $('#cat-all').innerHTML = shown.slice(0, cap).map(famCard).join('') || '<p class="hint">No model matches. Clear the search or the filters.</p>';
+  $('#cat-count').textContent = `${shown.length} of ${REC.fams.length} families, ${REC.models.length} models`;
+  const more = $('#cat-more');
+  more.hidden = shown.length <= 24;
+  more.textContent = CAT.more ? 'Show fewer' : `Show all ${shown.length}`;
+}
+function renderRec() {
+  const r = REC; if (!r) return;
+  $('#rec-panel').hidden = false; $('#cat').hidden = false;
+  const h = r.hardware, g = (h.gpus || [])[0];
+  $('#rec-hw').textContent = h.class === 'unified' ? `A Mac with ${h.ram_gb} GB` : h.class === 'cpu' ? `No graphics card found · ${h.ram_gb} GB RAM` : `${g ? g.name : 'Graphics card'} · about ${h.capacity_gb} GB for a model`;
+  $('#rec-list').innerHTML = r.picks.length ? r.picks.map((m, i) => recCard(m, i === 0)).join('')
+    : '<p class="hint">Nothing in the list fits this machine with room to spare. The models below marked as fitting still run, with a shorter context.</p>';
+  const fits = r.fams.filter(f => f.fits), pop = [...(fits.length >= 6 ? fits : r.fams)].sort((a, b) => b.downloads - a.downloads).slice(0, 6);
+  $('#cat-popular').innerHTML = pop.map(famCard).join('');
+  $('#cat-pop-sub').textContent = `Most downloaded from ${r.source.provider} on Hugging Face in the last 30 days${fits.length >= 6 ? ', of those that fit here' : ''}`;
+  $('#rec-source').innerHTML = `Every chat model <a href="${esc(r.source.url)}" target="_blank" rel="noopener">${esc(r.source.provider)}</a> publishes as GGUF, as of ${esc(r.source.fetched)}. Each file is checked against its pinned SHA-256 after downloading. Each model has its own licence, separate from AI Hub's: read its model card before using it in a business. For any other repo, use <b>Other repos</b>.`;
+  renderCat();
+}
+function famRedraw(card) {
+  const f = REC.fams[+card.dataset.fam];
+  document.querySelectorAll(`.fam[data-fam="${f.i}"]`).forEach(el => { el.outerHTML = famCard(f); });
+}
+$('#page-models').addEventListener('click', async e => {
+  const size = e.target.closest('[data-size]');
+  if (size) { CAT.sel[+size.closest('.fam').dataset.fam] = size.dataset.size; famRedraw(size.closest('.fam')); return; }
+  const filt = e.target.closest('.filt');
+  if (filt) {
+    const k = filt.dataset.f, on = !CAT.f.has(k);
+    on ? CAT.f.add(k) : CAT.f.delete(k); filt.setAttribute('aria-pressed', on); CAT.more = false; renderCat(); return;
+  }
+  if (e.target.closest('#cat-more')) { CAT.more = !CAT.more; renderCat(); return; }
+  const view = e.target.closest('#models-view [data-v]');
+  if (view) { modelsView(view.dataset.v); return; }
+  const b = e.target.closest('[data-install]'); if (!b) return;
+  b.disabled = true;
+  try {
+    const r = await api('/api/catalog/install', { method: 'POST', body: { id: b.dataset.install, quant: b.dataset.quant } });
+    toast(`Downloading ${r.model}; it starts as ${r.instance} when it's in`);
+    REC.busy = true; renderRec(); pollDownload();
+    $('#job').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  } catch (er) { b.disabled = false; toastErr("Couldn't set it up", er); }
+});
+$('#page-models').addEventListener('change', e => {
+  const q = e.target.closest('.fam-q');
+  if (q) { CAT.quant[q.dataset.q] = q.value; famRedraw(q.closest('.fam')); return; }
+  if (e.target.id === 'cat-sort') { CAT.sort = e.target.value; renderCat(); }
+});
+$('#cat-q').addEventListener('input', e => { CAT.q = e.target.value; CAT.more = false; renderCat(); });
+// The Models page's views: the library, what's on disk, other repos.
+function modelsView(v) {
+  if (!['library', 'disk', 'hf'].includes(v)) v = 'library';
+  pref('aihub-models-view', v);
+  document.querySelectorAll('#models-view [data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  document.querySelectorAll('#page-models [data-view]').forEach(el => { el.hidden = el.dataset.view !== v; });
+}
+modelsView(pref('aihub-models-view'));
 function renderJob() {
   const d = S.dl, job = $('#job'), active = !!(d && d.active);
   $('#nav-dl-dot').hidden = $('#tab-dl-dot').hidden = !active;
@@ -2062,7 +2267,7 @@ function compWarn() {
   else if (C.warn) html = `${icon('alert')}<span>${esc(C.warn)}</span>`;
   else if (!admin() && !anyUsable()) html = `${icon('alert')}<span>No model is running. An admin starts the models; ask one to start a model, then come back.</span>`;
   else if (!x && isCloud(name)) html = `${icon('alert')}<span>The cloud model ${esc(shown(name))} isn't available${S.cloud && S.cloud.connected ? ' to you' : ': the cloud isn\'t connected'}. Pick a model above.</span>`;
-  else if (!S.instances.length && !x) html = `${icon('alert')}<span>No instances yet. Add one on the Instances page to start chatting.</span>`;
+  else if (!S.instances.length && !x) html = `${icon('alert')}<span>No model yet. Pick one on the Models page, under Recommended for this machine, to start chatting.</span>`;
   else if (!x) html = `${icon('alert')}<span>${name ? `${esc(name)} no longer exists. ` : ''}Pick an instance above.</span>`;
   else if (x.state === 'downloading') html = `${icon('download')}<span>${esc(x.name)} is downloading its model${x.dl && !x.dl.queued ? ` (${fmtSize(x.dl.done_mb)} of ${fmtSize(x.dl.total_mb)})` : x.dl && x.dl.queued ? ' after another model\'s download' : ''}. It starts by itself when that's done.</span>`;
   else if (sleeping(x) && !x.load_phase && curMsgs().length && !C.streamMsg) html = `${icon('moon')}<span>${esc(x.name)} is asleep: it loads when you send${esc(aboutLoad(x))}.</span>`;
@@ -2191,8 +2396,8 @@ function renderThread(keepScroll) {
       ? `<div class="welcome"><div><h2>${esc(x.label || x.name)}</h2><p>${sub}</p>${sleeping(x) ? `<p class="zz-note">${icon('moon')}Asleep: it loads when you send${esc(aboutLoad(x))}.</p>` : ''}${draftFolderNote()}</div><div class="starters">${STARTERS.map(([a, b], i) => `<button class="starter" data-starter="${i}"><b>${a}</b><span>${b}</span></button>`).join('')}</div></div>`
       : !admin() ? `<div class="welcome"><div><h2>${ups.length ? 'Pick a model' : 'No model is running'}</h2><p>${ups.length ? 'Choose one with the picker above.' : 'An admin starts the models. Ask one to start a model, then come back: your chats stay here.'}</p></div>
          ${ups.length ? `<div class="starters">${ups.slice(0, 4).map(y => `<button class="starter" data-pickinst="${esc(y.name)}"><b>${esc(y.label || y.name)}</b><span>${sleeping(y) ? 'Loads when you send' : 'Ready'}</span></button>`).join('')}</div>` : ''}</div>`
-      : `<div class="welcome"><div><h2>${S.instances.some(y => canUse(y) && !noChat(y)) ? 'Pick an instance' : 'No model is running'}</h2><p>${S.instances.length ? 'Choose one with the picker above, or start one here.' : 'Add an instance on the Instances page first.'}</p></div>
-         <div class="starters">${S.instances.filter(y => !noChat(y)).slice(0, 4).map(y => `<button class="starter" data-pickinst="${esc(y.name)}"><b>${esc(y.name)}</b><span>${esc(stateView(y)[0])}${sleeping(y) ? ', loads when you send' : canUse(y) ? '' : ', tap to start'}</span></button>`).join('') || `<button class="starter" data-goto="instances"><b>Add an instance</b><span>Pick a model and GPUs</span></button>`}</div></div>`;
+      : `<div class="welcome"><div><h2>${S.instances.some(y => canUse(y) && !noChat(y)) ? 'Pick an instance' : S.instances.some(y => !noChat(y)) ? 'No model is running' : 'No model yet'}</h2><p>${S.instances.some(y => !noChat(y)) ? 'Choose one with the picker above, or start one here.' : 'Pick one for this machine on the Models page: one tap downloads it and starts it.'}</p></div>
+         <div class="starters">${S.instances.filter(y => !noChat(y)).slice(0, 4).map(y => `<button class="starter" data-pickinst="${esc(y.name)}"><b>${esc(y.name)}</b><span>${esc(stateView(y)[0])}${sleeping(y) ? ', loads when you send' : canUse(y) ? '' : ', tap to start'}</span></button>`).join('') || `<button class="starter" data-goto="models"><b>Pick a model for this machine</b><span>Recommended models, on the Models page</span></button><button class="starter" data-goto="instances"><b>Add an instance yourself</b><span>A model you have, on the GPUs you pick</span></button>`}</div></div>`;
   } else t.innerHTML = msgs.map((m, i) => msgHtml(m, i === msgs.length - 1)).join('');
   if (!keepScroll || stick) $('#scroller').scrollTop = $('#scroller').scrollHeight;
   renderHead(); renderStats(); renderMermaid(t);
@@ -2356,6 +2561,8 @@ function subscribe(id) {
     C.streamMsg = null; setSendMode(false);
     if (C.described) { C.described = false; reloadDetail(); } else if (m) patchMsg(m); else reloadDetail();
     if (d.status === 'error') toast(d.error || 'The reply failed', true);
+    // Talk mode: the reply to a spoken message is read aloud.
+    if (C.talk) { const t = C.talk; C.talk = null; if (t.chat === C.cur && m && v && d.status !== 'error') toggleSpeak(m, v, t.ac); else if (t.ac) t.ac.close().catch(() => {}); }
     loadChatList();
     if (m && (byName(m.instance) || {}).state !== 'running') refresh(); // it was loaded for this reply
   });
@@ -2445,7 +2652,7 @@ $('#thread').addEventListener('click', async e => {
   const sq = e.target.closest('[data-sugg]'); if (sq) { const q = DOCS.sugg[+sq.dataset.sugg]; if (q) askInComposer(q); return; }
   const s = e.target.closest('[data-starter]'); if (s) { const inp = $('#chat-input'); inp.value = STARTERS[+s.dataset.starter][2]; autoGrow(); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); return; }
   const pi = e.target.closest('[data-pickinst]'); if (pi) { const x = byName(pi.dataset.pickinst); if (!x) return; setInstance(x.name); if (!canUse(x) && admin()) act(x.name, 'start'); return; }
-  if (e.target.closest('[data-goto]') && admin()) return go('instances');
+  if (e.target.closest('[data-goto]') && admin()) { const to = e.target.closest('[data-goto]').dataset.goto || 'instances'; if (to === 'models') modelsView('library'); return go(to); }
   const cc = e.target.closest('[data-copycode]'); if (cc) { copy(cc.closest('.codeblock').querySelector('pre').innerText, 'Code copied'); return; }
   const mv = e.target.closest('[data-mmdview]'); if (mv) {
     const cb = mv.closest('.codeblock'), pre = $('pre', cb), toCode = pre.hidden;
@@ -2504,6 +2711,7 @@ function toolCount(p = curParams()) {
   return { n, unknown };
 }
 const TOOLS_NA = m => `${m} can't call tools: its chat template has no tool calling, or the instance runs without --jinja. Pick another model to use tools.`;
+const TOOLS_FAILED = m => `${m} failed AI Hub's tool test: web search, Docs and other tools may not work with it. An admin can test it again on the Instances page, or pick another model.`;
 function renderToolToggles() {
   const box = $('#tool-toggles'), p = cachedProps(curInstance()), all = toolToggles();
   let html = '';
@@ -2512,6 +2720,8 @@ function renderToolToggles() {
     const { n, unknown } = toolCount();
     html = `<button type="button" class="think-toggle tools-btn${n > MAX_TOOLS ? ' over' : ''}" data-toolsmenu aria-haspopup="dialog" aria-expanded="${$('#tools-pop').classList.contains('open')}" aria-pressed="${n > 0 || unknown}" title="Tools the model may call">${icon('zap')}<span>Tools</span>${n || unknown ? `<b class="tools-count">${n}${unknown ? '+' : ''}</b>` : ''}</button>`;
   } else if (p && p.tools) html = all.map(t => `<button type="button" class="think-toggle" data-tooltoggle="${esc(t.key)}" aria-pressed="${toolOn(t)}" title="${esc(t.title)}">${icon(t.icon || 'zap')}<span>${esc(t.label)}</span></button>`).join('');
+  // The template says yes, but the model failed AI Hub's tool test.
+  if (html && p && p.tools && p.check && p.check.answers.status === 'pass' && !usesTools(p.check)) html = `<button type="button" class="think-toggle tools-na" data-toolsfailed title="${esc(TOOLS_FAILED(curInstance()))}">${icon('alert')}<span>Tools may fail</span></button>` + html;
   if (box.innerHTML !== html) box.innerHTML = html;
   box.hidden = !html;
   if (!box.querySelector('[data-toolsmenu]')) $('#tools-pop').classList.remove('open');
@@ -2519,6 +2729,7 @@ function renderToolToggles() {
 }
 $('#tool-toggles').addEventListener('click', e => {
   if (e.target.closest('[data-toolsna]')) return toast(TOOLS_NA(curInstance()));
+  if (e.target.closest('[data-toolsfailed]')) return toast(TOOLS_FAILED(curInstance()));
   if (e.target.closest('[data-toolsmenu]')) return toggleToolsPop();
   const b = e.target.closest('[data-tooltoggle]'), t = b && toolToggles().find(x => x.key === b.dataset.tooltoggle); if (!t) return;
   setParam('tools', { ...(curParams().tools || {}), [t.key]: !toolOn(t) }); renderHead();
@@ -2720,14 +2931,15 @@ function stopSpeak() {
   p.ac.close().catch(() => {});
   repaintSpeak(p.mid);
 }
-async function toggleSpeak(m, v) {
+async function toggleSpeak(m, v, ac0) {
   if (P && P.vid === v.id) return stopSpeak();
   stopSpeak();
-  const cv = curVoice(); if (!cv || !C.cur) return;
+  const cv = curVoice(); if (!cv || !C.cur) { if (ac0) ac0.close().catch(() => {}); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return toast("This browser can't play audio from AI Hub", true);
-  // Made and resumed inside the click, so browsers allow it to play.
-  const p = P = { vid: v.id, mid: m.id, ac: new AC(), ctl: new AbortController(), sources: [], loading: true };
+  // Made and resumed inside the click, so browsers allow it to play; talk
+  // mode brings one made in the microphone's tap (ac0).
+  const p = P = { vid: v.id, mid: m.id, ac: ac0 || new AC(), ctl: new AbortController(), sources: [], loading: true };
   p.ac.resume().catch(() => {});
   repaintSpeak(m.id);
   const url = `/api/chats/${C.cur}/messages/${m.id}/speech`, lang = voiceLang(cv);
@@ -2758,6 +2970,81 @@ async function toggleSpeak(m, v) {
     if (e.name !== 'AbortError') toastErr("Couldn't read the reply aloud", e);
   }
 }
+/* ===== chat: microphone =====
+   Speak instead of typing: the recording is turned into text by a model on
+   this machine that hears speech, and the words go into the message box.
+   With talk mode on, a spoken message is sent at once and its reply read
+   aloud. Recording live needs HTTPS or localhost; on plain http:// the
+   phone's own recorder is used (voice.js). */
+const MIC = { rec: null, t0: 0, timer: 0, busy: false, ac: null };
+const MIC_LIMIT = 120, MIC_MAX_BYTES = 10 << 20;
+const talkOn = () => pref('aihub-talk') === '1' && speechModels().length > 0;
+function renderMic() {
+  const b = $('#mic-btn'); if (!b) return;
+  const hears = !!(S.status && S.status.hears);
+  b.hidden = !hears && !MIC.rec && !MIC.busy;
+  const t = $('#talk-btn'); t.hidden = !hears || !speechModels().length; t.setAttribute('aria-pressed', String(talkOn()));
+  b.classList.toggle('rec', !!MIC.rec); b.classList.toggle('busy', MIC.busy); b.disabled = MIC.busy;
+  b.title = MIC.rec ? 'Stop, and turn it into text' : MIC.busy ? 'Turning the recording into text…' : 'Speak instead of typing';
+  b.setAttribute('aria-label', b.title);
+  $('#mic-rec').hidden = !MIC.rec;
+}
+function micTick() {
+  const s = Math.floor((Date.now() - MIC.t0) / 1000);
+  $('#mic-time').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  if (s >= MIC_LIMIT) micStop();
+}
+/* talkContext is made and resumed inside the tap, so the reply may play when
+   it arrives (browsers allow sound only after a tap). */
+function talkContext() {
+  if (!talkOn()) return;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  if (MIC.ac) MIC.ac.close().catch(() => {});
+  MIC.ac = new AC(); MIC.ac.resume().catch(() => {});
+}
+async function micStart() {
+  stopSpeak();
+  if (!AIHubVoice.canRecordLive()) { talkContext(); $('#mic-file').value = ''; $('#mic-file').click(); return; }
+  try {
+    const rec = await AIHubVoice.record();
+    MIC.rec = rec; MIC.t0 = Date.now(); micTick(); MIC.timer = setInterval(micTick, 500);
+    renderMic();
+    const blob = await rec.done;
+    clearInterval(MIC.timer); MIC.rec = null; renderMic();
+    if (blob) await micText(blob);
+  } catch (e) { toast(AIHubVoice.micError(e), true); }
+  finally { clearInterval(MIC.timer); MIC.rec = null; renderMic(); }
+}
+function micStop() { if (MIC.rec) { talkContext(); MIC.rec.stop(); } }
+async function micText(blob) {
+  MIC.busy = true; renderMic();
+  try {
+    const wav = await AIHubVoice.toWav(blob);
+    if (wav.size > MIC_MAX_BYTES) throw new Error('The recording is too long. Keep it under two minutes.');
+    const r = await fetch('/api/transcribe', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav });
+    const body = await r.text();
+    if (!r.ok) throw new ApiError((body || r.statusText).trim(), r.status);
+    const text = (JSON.parse(body).text || '').trim();
+    if (!text) { toast('No words were heard. Try again, a little closer to the microphone.'); return; }
+    const el = $('#chat-input'), before = el.value.trimEnd();
+    el.value = before ? `${before} ${text}` : text;
+    autoGrow(); el.dispatchEvent(new Event('input'));
+    if (talkOn() && !before && !C.att.length) {
+      const ac = MIC.ac; MIC.ac = null;
+      await sendMsg(el.value);
+      // Sent (the box is empty again): read this chat's reply aloud when it's done.
+      if (!el.value && C.cur) C.talk = { chat: C.cur, ac }; else if (ac) ac.close().catch(() => {});
+    } else el.focus();
+  } catch (e) { toastErr("The recording wasn't turned into text", e); }
+  finally { MIC.busy = false; renderMic(); }
+}
+$('#mic-btn').addEventListener('click', () => { if (MIC.busy) return; if (MIC.rec) micStop(); else micStart(); });
+$('#mic-cancel').addEventListener('click', () => { if (MIC.rec) MIC.rec.cancel(); });
+$('#mic-file').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) micText(f); });
+$('#talk-btn').addEventListener('click', () => {
+  const on = !talkOn(); pref('aihub-talk', on ? '1' : null); renderMic();
+  toast(on ? 'Replies to spoken messages will be read aloud' : 'Replies are no longer read aloud');
+});
 const upState = m => m.state === 'running' || m.state === 'unhealthy';
 /* voiceOptions lists every voice model's voices, grouped by model, for a <select>. */
 const voiceOptions = sel => speechModels().map(m => `<optgroup label="${esc(m.model)}${upState(m) ? '' : ` (${esc(stateOf(m.state)[0].toLowerCase())})`}">${(m.voices || []).map(v => `<option value="${esc(m.instance + '|' + v.id)}"${m.instance + '|' + v.id === sel ? ' selected' : ''}>${esc(v.label)}</option>`).join('')}</optgroup>`).join('');
@@ -3219,7 +3506,8 @@ $('#model-btn').addEventListener('click', async e => {
   const r = e.currentTarget.getBoundingClientRect(), cur = curInstance();
   const row = x => {
     const pm = parseModel(x.model), on = x.state === 'running', zz = !on && canUse(x), pr = cachedProps(x.name), m = S.metrics[x.name];
-    const caps = [isReader(x) ? 'image reader' : '', enhances(x) ? 'prompt enhancer' : '', isImageGen(x) ? ({ none: 'makes images', yes: 'makes and edits images', only: 'edits images' })[editsWith(x.name)] : '', pr && pr.vision ? 'reads images' : '', pr && pr.thinking ? 'thinks' : ''].filter(Boolean).join(', ');
+    const ck = pr && pr.check;
+    const caps = [isReader(x) ? 'image reader' : '', enhances(x) ? 'prompt enhancer' : '', isImageGen(x) ? ({ none: 'makes images', yes: 'makes and edits images', only: 'edits images' })[editsWith(x.name)] : '', pr && pr.vision ? 'reads images' : '', pr && pr.thinking ? 'thinks' : '', ck ? (usesTools(ck) ? 'uses tools' : "can't use tools") : ''].filter(Boolean).join(', ');
     const mark = zz && sleeping(x) ? `<span class="zzz" title="Asleep">${icon('moon', 'i')}</span>` : `<span class="dot" style="background:${stateOf(x.state)[1]}"></span>`;
     const side = on && !admin() ? '' : on ? `<span class="side">${m && m.predicted_tokens_sec ? Math.round(m.predicted_tokens_sec) + ' t/s<br>' : ''}${pr && pr.n_ctx ? kctx(pr.n_ctx) + ' ctx' : ''}</span>`
       : zz ? `<span class="side">${sleeping(x) && !x.load_phase ? `loads when you send${x.load_sec ? `<br>about ${esc(fmtSpan(x.load_sec))}` : ''}` : x.warming ? 'warming up…' : 'loading…'}</span>`
@@ -4249,7 +4537,7 @@ function pageAddresses() {
   return out;
 }
 /* inviteHtml: the address to give the family, with a QR code for phones. */
-function inviteHtml() {
+function inviteHtml(who = 'you add for them below') {
   const urls = pageAddresses();
   if (!urls.length) return '';
   const main = urls[0], alt = urls.slice(1, 3);
@@ -4257,7 +4545,7 @@ function inviteHtml() {
       <img class="invite-qr" src="/api/qr?text=${encodeURIComponent(main)}" alt="QR code that opens ${esc(main)}" width="136" height="136">
       <div class="invite-text">
         <b>Invite your family</b>
-        <span class="hint">On their phone or computer, on the same Wi-Fi, they scan the code with the camera or open the address, then sign in with the name and password you add for them below. On a phone, Add to Home Screen makes it an app.</span>
+        <span class="hint">On their phone or computer, on the same Wi-Fi, they scan the code with the camera or open the address, then sign in with the name and password ${esc(who)}. On a phone, Add to Home Screen makes it an app.</span>
         <div class="invite-url"><span class="mono">${esc(main)}</span><button class="btn btn-sm" type="button" data-copyinvite="${esc(main)}">${icon('copy')}Copy</button></div>
         ${alt.length ? `<span class="hint">Also works: ${alt.map(u => `<span class="mono">${esc(u)}</span>`).join(', ')}</span>` : ''}
       </div>
@@ -4869,6 +5157,96 @@ function renderAbout() {
   const commit = b.revision ? `${b.revision.slice(0, 7)}${b.modified ? ' with local changes' : ''}${b.time ? `, ${new Date(b.time).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}` : '';
   el.textContent = [ver, commit, b.go].filter(Boolean).join(' · ');
 }
+/* A new version is out: a bar for admins (red for a security fix), hidden
+   per version with Hide; and About's switch, which applies at once. */
+function renderUpdate() {
+  const u = admin() && S.status && S.status.update, bar = $('#update-bar'); if (!bar) return;
+  const n = u && u.on && u.newer, hidden = n && pref('aihub-update-hidden') === n.latest;
+  bar.hidden = !n || hidden;
+  if (n && !hidden) {
+    bar.classList.toggle('security', !!n.security);
+    const cur = S.status.build && S.status.build.version;
+    $('#update-bar-text').innerHTML = n.security
+      ? `<b>AI Hub ${esc(n.latest)} fixes a security problem.</b> Please update soon${cur ? ` (this is ${esc(cur)})` : ''}.`
+      : `<b>AI Hub ${esc(n.latest)} is out.</b>${cur ? ` This is ${esc(cur)}.` : ''} To update, run the installer again.`;
+    const a = $('#update-notes'); a.hidden = !n.url; if (n.url) a.href = n.url;
+  }
+  const sw = $('#update-check'), hint = $('#update-check-hint'); if (!sw || !u) return;
+  if (document.activeElement !== sw) sw.checked = !!u.on;
+  sw.disabled = !u.release;
+  hint.textContent = !u.release ? "This is a development build, so there's no version to compare."
+    : !u.on ? 'Off: AI Hub never asks GitHub.'
+    : u.error ? `Couldn't reach GitHub last time (${u.error}). It tries again tomorrow.`
+    : u.checked && !u.checked.startsWith('0001') ? `Checked ${new Date(u.checked).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${n ? `: ${n.latest} is out` : ': this is the newest version'}.`
+    : 'Once a day, AI Hub asks GitHub for its newest version. Only the version number is sent.';
+}
+$('#update-hide').addEventListener('click', () => {
+  const n = S.status && S.status.update && S.status.update.newer; if (n) pref('aihub-update-hidden', n.latest);
+  $('#update-bar').hidden = true;
+});
+$('#update-check').addEventListener('change', async e => {
+  const on = e.target.checked;
+  try {
+    await api('/api/settings', { method: 'PUT', body: { updates: { check: on } } });
+    if (S.status && S.status.update) S.status.update.on = on;
+    toast(on ? 'AI Hub will tell you when a new version is out' : 'AI Hub no longer asks GitHub for new versions');
+  } catch (err) { e.target.checked = !on; toastErr("The setting wasn't saved", err); }
+  renderUpdate();
+});
+/* Settings → Backup: download one now (asks for the password; the server
+   gives a one-time link the browser downloads, so a big file never sits in
+   the page), back up into the folder now, and the nightly backup. */
+let BK = null;
+const fmtWhen = t => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+async function loadBackup() {
+  if (!admin()) return;
+  try { BK = await api('/api/backup'); } catch (_) { return; }
+  const s = BK.settings || {};
+  if (document.activeElement !== $('#backup-on')) $('#backup-on').checked = !!s.enabled;
+  $('#backup-dir').placeholder = BK.default_dir;
+  if (!$('#backup-dir').matches(':focus')) $('#backup-dir').value = s.dir || '';
+  if (!$('#backup-time').matches(':focus')) $('#backup-time').value = BK.time;
+  if (!$('#backup-keep').matches(':focus')) $('#backup-keep').value = BK.keep;
+  $('#backup-docs').checked = BK.docs_index;
+  const l = BK.last, note = $('#backup-note');
+  note.className = 'hint' + (l && l.error ? ' bad' : '');
+  note.textContent = BK.running ? 'Backing up…' : l ? (l.error ? `The last backup failed (${fmtWhen(l.at)}): ${l.error}` : `Last backup ${fmtWhen(l.at)}: ${l.file} (${fmtBytes(l.size)})`) : '';
+  $('#backup-on-hint').textContent = s.enabled ? `Every day at ${BK.time} into ${BK.dir}, keeping the newest ${BK.keep}.` : 'Into a folder on this machine, keeping the newest ones.';
+  $('#backup-list').innerHTML = (BK.files || []).slice(0, 10).map(f => `<div class="row"><span class="mono">${esc(f.name)}</span><span>${esc(fmtBytes(f.size))}</span></div>`).join('');
+  const r = BK.restore || {}, q = x => `"${String(x).replace(/(["\\$`])/g, '\\$1')}"`;
+  const cmd = `ai-hub -config ${q(r.config)}${r.chat_db_flag ? ` -chat-db ${q(r.chat_db)}` : ''}`;
+  $('#backup-restore').innerHTML = `<ol>
+    <li>Stop AI Hub (Linux: <code>sudo systemctl stop ai-hub</code>).</li>
+    <li>Check the file, which changes nothing: <code>${esc(cmd)} -restore-check FILE</code></li>
+    <li>Restore it: <code>${esc(cmd)} -restore FILE</code>. On Linux run both as the service's user: <code>sudo -u ai-hub …</code>. The files that were there are kept, renamed <code>…before-restore-…</code>.</li>
+    <li>Start AI Hub again, sign in, and check Settings → System (the programs) and the Models page: models download again.</li></ol>`;
+}
+function backupSettings() {
+  const keep = parseInt($('#backup-keep').value, 10);
+  return { enabled: $('#backup-on').checked, dir: $('#backup-dir').value.trim(), time: $('#backup-time').value || '', keep: Number.isFinite(keep) ? keep : 0, docs_index: $('#backup-docs').checked };
+}
+async function saveBackup() {
+  const b = backupSettings();
+  try {
+    await withPassword(password => api('/api/settings', { method: 'PUT', body: password ? { backup: b, password } : { backup: b } }));
+    toast(b.enabled ? `Backing up every night at ${b.time || '03:00'}` : 'Backup settings saved');
+  } catch (e) { toastErr("The backup settings weren't saved", e); }
+  loadBackup();
+}
+$('#backup-save').addEventListener('click', saveBackup);
+$('#backup-on').addEventListener('change', saveBackup);
+$('#backup-download').addEventListener('click', async () => {
+  try {
+    const r = await withPassword(password => api('/api/backup', { method: 'POST', body: password ? { password } : {} }));
+    location.href = r.url;
+    toast('The backup is being downloaded. It can take a while for many documents.');
+  } catch (e) { toastErr("The backup didn't start", e); }
+});
+$('#backup-now').addEventListener('click', async () => {
+  const b = $('#backup-now'); b.disabled = true; $('#backup-note').className = 'hint'; $('#backup-note').textContent = 'Backing up…';
+  try { const r = await api('/api/backup/now', { method: 'POST' }); toast(`Backup saved: ${r.file}`); } catch (e) { toastErr("The backup wasn't made", e); }
+  finally { b.disabled = false; loadBackup(); }
+});
 function renderRestartBar() {
   const need = admin() && ((SECT && SECT.restart_needed) || (S.status && S.status.restart_needed));
   $('#restart-bar').hidden = !need;
@@ -4912,7 +5290,160 @@ setAdvanced(pref('aihub-adv') === '1');
   await refresh();
   if (admin()) { loadConfigs(); pollDownload(); loadSettings(true); loadSections(); }
   go(location.hash.slice(1) || pref('aihub-page') || 'dashboard', false);
+  if (ME.wizard) showWizard();
 })();
+
+/* ===== the setup steps after the first account (the wizard) =====
+   A few phone-friendly steps: a model for this machine, accounts for the
+   family, extras, and the address to give them. Every step can be skipped;
+   closing the page brings them back until they're finished or skipped. */
+const WIZ = { step: 0, cat: null, svc: null, bk: null, people: [], timer: 0 };
+const WIZ_STEPS = 4;
+function showWizard() {
+  WIZ.step = 0; $('#wizard').hidden = false; document.body.classList.add('wizard-open');
+  wizRender(); wizPoll();
+}
+async function wizEnd() {
+  clearTimeout(WIZ.timer);
+  try { await api('/api/setup/wizard', { method: 'POST', body: { done: true } }); } catch (_) {}
+  ME.wizard = false; $('#wizard').hidden = true; document.body.classList.remove('wizard-open');
+  // Extras turned on here apply after a restart: do it now.
+  try { const st = await api('/api/config/sections'); SECT = st; if (st.restart_needed && st.can_restart !== false) return restartHub(); } catch (_) {}
+  go('chat');
+}
+/* wizPoll follows a model's download and setup while the steps are open. */
+async function wizPoll() {
+  clearTimeout(WIZ.timer);
+  if ($('#wizard').hidden) return;
+  try { S.dl = await api('/api/models/download/status'); } catch (_) {}
+  if (WIZ.step === 0) wizRender();
+  if (S.dl && S.dl.active) WIZ.timer = setTimeout(wizPoll, 2000);
+  else if (WIZ.wasActive) { WIZ.wasActive = false; WIZ.cat = null; loadConfigs(); if (WIZ.step === 0) wizLoad(); }
+  if (S.dl && S.dl.active) WIZ.wasActive = true;
+}
+async function wizLoad() {
+  try { WIZ.cat = await api('/api/catalog'); } catch (_) { WIZ.cat = { picks: [], models: [] }; }
+  wizRender();
+}
+function wizJob() {
+  const d = S.dl; if (!d || !d.status) return '';
+  const logs = d.logs || [], last = logs[logs.length - 1] || '';
+  let pct = '';
+  for (let i = logs.length - 1; i >= 0; i--) { const m = logs[i].match(/(\d+)\/(\d+) MB \((\d+)%\)/); if (m) { pct = `${m[3]}% of ${fmtSize(+m[2])}`; break; } }
+  if (d.active) return `<p class="hint">${esc(pct ? 'Downloading: ' + pct : last)}. You can go on with the next steps meanwhile.</p>`;
+  if (d.status === 'done') return `<p class="hint">${esc(/ready/.test(last) ? 'Your model is ready.' : 'Downloaded.')}</p>`;
+  if (d.status === 'failed') return `<p class="hint" style="color:var(--danger)">${esc(last)}</p>`;
+  return '';
+}
+function wizModel() {
+  const have = (S.configs || []).filter(c => !c.role);
+  if (have.length) return `<p>You already have ${have.length === 1 ? 'a model' : 'models'}: ${have.map(c => `<b>${esc(c.label || c.name)}</b>`).join(', ')}.</p>${wizJob()}`;
+  if (!WIZ.cat) { wizLoad(); return '<p class="hint">Looking at this machine…</p>'; }
+  // The top three, best first: the admin picks one (or none).
+  const picks = (WIZ.cat.picks || []).slice(0, 3);
+  if (!picks.length) return '<p>No model in the list fits this machine. You can add one later on the Models page.</p>';
+  const busy = S.dl && S.dl.active;
+  const cards = picks.map((e, i) => { const h = recCard(e, i === 0); return busy ? h.replace('data-install=', 'disabled data-install=') : h; }).join('');
+  return `<p>These models fit this machine, best first. Pick one: it downloads once, then everyone chats with it. The Models page lists more.</p>
+    <div class="rec-list">${cards}</div>${wizJob()}`;
+}
+function wizFamily() {
+  return `<p>Add an account for each person: they sign in with a name and password and only chat.</p>
+    <form class="wiz-add" id="wiz-add">
+      <div class="field"><label for="wiz-uname">Name</label><input class="input" id="wiz-uname" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+      <div class="field"><label for="wiz-upw">Password</label><input class="input" id="wiz-upw" type="text" autocomplete="off" placeholder="At least 8 characters"></div>
+      <button class="btn" type="submit">${icon('plus', 'i i-sm')}Add</button>
+    </form>
+    ${WIZ.people.length ? `<div class="wiz-people">${WIZ.people.map(p => `<div>${icon('user', 'i i-sm')} <b>${esc(p)}</b> added</div>`).join('')}</div>` : ''}
+    ${inviteHtml('you add for them above')}`;
+}
+function wizExtras() {
+  const sec = (SECT && SECT.sections) || {}, tts = sec.text_to_speech || {}, docs = sec.docs || {};
+  const svc = WIZ.svc, sx = svc && svc.services && svc.services.searxng, upd = S.status && S.status.update, bk = WIZ.bk;
+  const sw = (id, on, label, hint, dis) => `<div class="wiz-extra"><div><div class="label" id="${id}-l">${label}</div><div class="hint">${hint}</div></div><label class="switch"><input type="checkbox" id="${id}" aria-labelledby="${id}-l"${on ? ' checked' : ''}${dis ? ' disabled' : ''}><span></span></label></div>`;
+  const web = !svc ? '<span class="hint">Checking for Docker…</span>'
+    : sx && sx.state === 'running' ? '<span class="hint">On</span>'
+    : svc.docker ? `<button class="btn btn-sm" type="button" id="wiz-web">${sx && sx.job ? 'Starting…' : 'Start web search'}</button>`
+    : '<span class="hint">Needs Docker: see Settings → Web tools later</span>';
+  return `<p>Turn on what your family will use. Each can be changed later in Settings.</p><div>
+    <div class="wiz-extra"><div><div class="label">Web search</div><div class="hint">The AI looks things up on the web and says where it found them (SearXNG, in Docker).</div></div>${web}</div>
+    ${sw('wiz-tts', tts.enabled, 'Read replies aloud', 'A voice model (LFM 3 Audio) reads replies aloud. Downloads about 2 GB and uses about 3 GB of graphics memory.')}
+    ${sw('wiz-docs', docs.enabled, 'Documents', 'Projects of documents to ask about, with answers that point to the passage.')}
+    ${sw('wiz-bk', bk && bk.settings && bk.settings.enabled, 'Back up every night', 'Accounts, chats, settings and documents, into a folder next to the settings, keeping the newest 7.')}
+    ${upd && upd.release ? sw('wiz-upd', upd.on, 'Tell me when a new version is out', 'Once a day AI Hub asks GitHub; only the version number is sent.') : ''}
+  </div>`;
+}
+function wizDone() {
+  return `<p>That's it. Give your family the address, or let them scan the code.</p>${inviteHtml('you gave them')}
+    <p class="hint">Settings has everything else; Settings → About can run these steps again.</p>`;
+}
+function wizRender() {
+  const s = WIZ.step, titles = ['Welcome to AI Hub', 'Your family', 'Extras', 'Ready'];
+  const body = [wizModel, wizFamily, wizExtras, wizDone][s]();
+  const welcome = s === 0 ? '<span class="brand-mark"><svg><use href="#i-hub"/></svg></span>' : '';
+  const lead = s === 0 ? '<p class="wiz-lead">A few steps get it ready for your family. First, a model for this machine.</p>' : '';
+  $('#wiz-card').innerHTML = `<div class="wiz-steps" aria-hidden="true">${[0, 1, 2, 3].map(i => `<span class="${i <= s ? 'on' : ''}"></span>`).join('')}</div>
+    <span class="wiz-count">Step ${s + 1} of ${WIZ_STEPS}</span>
+    ${welcome}<h1 id="wiz-title">${titles[s]}</h1>${lead}${body}
+    <div class="wiz-nav">${s ? '<button class="btn btn-ghost" type="button" data-wiz="back">Back</button>' : ''}<span class="grow"></span>
+      ${s < WIZ_STEPS - 1 ? '<button class="btn btn-ghost" type="button" data-wiz="skip">Skip setup</button><button class="btn btn-primary" type="button" data-wiz="next">Next</button>' : '<button class="btn btn-primary" type="button" data-wiz="end">Open the chat</button>'}</div>
+    <div class="wiz-foot">AI Hub by <a href="https://tokenetic.ai/" target="_blank" rel="noopener">Tokenetic AI · tokenetic.ai</a></div>`;
+  if (s === 2 && !WIZ.svc) {
+    Promise.all([api('/api/services').catch(() => ({ docker: false })), api('/api/backup').catch(() => null), SECT ? null : loadSections()])
+      .then(([svc, bk]) => { WIZ.svc = svc; WIZ.bk = bk; if (WIZ.step === 2) wizRender(); });
+  }
+}
+$('#wizard').addEventListener('click', async e => {
+  const nav = e.target.closest('[data-wiz]');
+  if (nav) {
+    const a = nav.dataset.wiz;
+    if (a === 'next') { WIZ.step++; WIZ.svc = null; wizRender(); }
+    else if (a === 'back') { WIZ.step--; wizRender(); }
+    else wizEnd();
+    $('#wizard').scrollTop = 0;
+    return;
+  }
+  const inst = e.target.closest('[data-install]');
+  if (inst) {
+    inst.disabled = true;
+    try { const r = await api('/api/catalog/install', { method: 'POST', body: { id: inst.dataset.install, quant: inst.dataset.quant } }); toast(`Downloading ${r.model}`); WIZ.wasActive = true; wizPoll(); }
+    catch (er) { inst.disabled = false; toastErr("Couldn't set it up", er); }
+    return;
+  }
+  if (e.target.closest('#wiz-web')) {
+    e.target.closest('#wiz-web').disabled = true;
+    try { await api('/api/services/searxng/start', { method: 'POST' }); toast('Starting web search in Docker; it can take a minute'); } catch (er) { toastErr("Web search didn't start", er); }
+    setTimeout(() => { WIZ.svc = null; if (WIZ.step === 2) wizRender(); }, 3000);
+  }
+});
+$('#wizard').addEventListener('change', async e => {
+  const t = e.target, on = t.checked, sec = (SECT && SECT.sections) || {};
+  try {
+    if (t.id === 'wiz-tts') {
+      const v = { ...(sec.text_to_speech || {}), enabled: on };
+      if (on && !(v.models && v.models.length) && !v.model) v.models = [{ model: 'lfm3-audio', gpu_ids: [0] }];
+      await putSection('text_to_speech', v);
+    } else if (t.id === 'wiz-docs') await putSection('docs', { ...(sec.docs || {}), enabled: on });
+    else if (t.id === 'wiz-bk') await api('/api/settings', { method: 'PUT', body: { backup: { ...((WIZ.bk && WIZ.bk.settings) || {}), enabled: on } } });
+    else if (t.id === 'wiz-upd') await api('/api/settings', { method: 'PUT', body: { updates: { check: on } } });
+    else return;
+    if (t.id === 'wiz-tts' || t.id === 'wiz-docs') SECT = await api('/api/config/sections');
+    if (t.id === 'wiz-bk') WIZ.bk = await api('/api/backup');
+  } catch (er) { t.checked = !on; toastErr("That wasn't changed", er); }
+});
+$('#wizard').addEventListener('submit', async e => {
+  if (e.target.id !== 'wiz-add') return;
+  e.preventDefault();
+  const name = $('#wiz-uname').value.trim(), password = $('#wiz-upw').value;
+  if (!name || !password) return;
+  try {
+    await api('/api/users', { method: 'POST', body: { name, password, role: 'user' } });
+    WIZ.people.push(name); toast(`${name} added. Give them the name and password.`); wizRender(); $('#wiz-uname').focus();
+  } catch (er) { toastErr(`${name} wasn't added`, er); }
+});
+$('#wizard-again').addEventListener('click', async () => {
+  try { await api('/api/setup/wizard', { method: 'POST', body: { done: false } }); ME.wizard = true; WIZ.cat = null; showWizard(); } catch (e) { toastErr("The setup steps didn't open", e); }
+});
 
 /* ===== cloud: the header button and its drawer ===== */
 const fmtTok = n => Math.round(+n || 0).toLocaleString();

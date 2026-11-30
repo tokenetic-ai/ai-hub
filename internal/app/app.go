@@ -25,17 +25,38 @@ import (
 	"github.com/tokenetic-ai/ai-hub/internal/supervisor"
 )
 
-// Main runs AI Hub with the process's arguments; it returns only
-// after -set-password, and exits on a fatal error.
+// Main runs AI Hub with the process's arguments; it returns only after
+// -version, -set-password, -backup or -restore, and exits on a fatal error.
 func Main() {
 	configPath := flag.String("config", "config.yaml", "path to config file")
 	flag.StringVar(&chatDBPath, "chat-db", "", "chat history and accounts database (default: chats.db next to the config file)")
 	setPassword := flag.String("set-password", "", "set account `NAME`'s password, read from stdin (NAME becomes an admin if there's no such account), and exit")
 	showVersion := flag.Bool("version", false, "print the version and exit")
+	backupTo := flag.String("backup", "", "back up the accounts, chats, settings and Docs to `FILE` (works while AI Hub runs) and exit")
+	restoreFrom := flag.String("restore", "", "restore a backup `FILE` made by -backup or Settings (AI Hub must be stopped) and exit; the current files are kept, renamed")
+	restoreCheck := flag.String("restore-check", "", "check that a backup `FILE` is whole and can be restored here, change nothing, and exit")
 	flag.Parse()
 
 	if *showVersion {
 		fmt.Println(buildInfo.VersionLine())
+		return
+	}
+
+	switch {
+	case *backupTo != "":
+		if err := runBackupCLI(*configPath, *backupTo, os.Stdout); err != nil {
+			log.Fatal(err)
+		}
+		return
+	case *restoreCheck != "":
+		if err := runRestoreCLI(*configPath, *restoreCheck, true, os.Stdout); err != nil {
+			log.Fatal(err)
+		}
+		return
+	case *restoreFrom != "":
+		if err := runRestoreCLI(*configPath, *restoreFrom, false, os.Stdout); err != nil {
+			log.Fatal(err)
+		}
 		return
 	}
 
@@ -180,6 +201,7 @@ func run(configPath string, stop chan os.Signal, ready func(addr string)) error 
 	}
 	// After model_runs is loaded, so the boot's fit warnings know the
 	// instances' measured VRAM.
+	mgr.OnReady = ws.onInstanceReady
 	mgr.StartAll()
 	mgr.Sched.StartIdleLoop()
 	mgr.Sched.PreloadAtBoot()
@@ -206,6 +228,8 @@ func run(configPath string, stop chan os.Signal, ready func(addr string)) error 
 	defer stopAPI()
 	ws.StartAPIState(apiCtx)
 	ws.startDashboard(apiCtx)
+	ws.startUpdateCheck(apiCtx)
+	ws.startBackupSchedule(apiCtx)
 	ws.mcp.Boot()
 	if ws.reader != nil {
 		log.Printf("images: described by %s (%s) for models that can't see", config.ReaderName, ws.reader.Model)
@@ -242,6 +266,7 @@ func run(configPath string, stop chan os.Signal, ready func(addr string)) error 
 	}
 	closeChats := func() {
 		stopAPI()
+		ws.checks.cancel()
 		ws.mcp.Close()
 		ws.crawl.Close() // the browsers and their proxy
 		if ws.docs != nil {

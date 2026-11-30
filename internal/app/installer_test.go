@@ -247,3 +247,45 @@ func TestInstallerSaysHowToGetLlamaServer(t *testing.T) {
 		t.Errorf("found, yet (%v):\n%s", err, out)
 	}
 }
+
+// TestInstallerStampsReleaseTag: in a git checkout with a release tag, the
+// build stamps that tag as the version (the update check compares it);
+// without a tag, outside a checkout, or with a tag that isn't vX.Y.Z, it
+// builds as before and the version stays "dev". Both build paths: as the
+// invoking user through sudo, and directly.
+func TestInstallerStampsReleaseTag(t *testing.T) {
+	stamped := "go build -ldflags -X github.com/tokenetic-ai/ai-hub/internal/app.Version=v0.2.0 -o ai-hub ./cmd/ai-hub in "
+	plain := "go build -o ai-hub ./cmd/ai-hub in "
+	for _, tc := range []struct {
+		name, tag, sudoUser string
+		checkout            bool
+		want                string
+	}{
+		{"tag through sudo", "v0.2.0", "testuser", true, stamped},
+		{"tag directly", "v0.2.0", "", true, stamped},
+		{"no tag", "", "testuser", true, plain},
+		{"not a release tag", "v1-beta", "testuser", true, plain},
+		{"not a checkout", "v0.2.0", "testuser", false, plain},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newInstallerRig(t)
+			if tc.checkout {
+				mustWriteFile(t, filepath.Join(r.repo, ".git", "HEAD"), 0)
+			}
+			git := `echo "git $*" >> "$LOG"; [ -n "$FAKE_TAG" ] || exit 128; echo "$FAKE_TAG"`
+			if err := fakes.WriteExec(filepath.Join(filepath.Dir(r.bin), "shims", "git"), "#!/bin/sh\n"+git); err != nil {
+				t.Fatal(err)
+			}
+			out, err := r.run(t, r.repo, "SUDO_USER="+tc.sudoUser, "FAKE_TAG="+tc.tag)
+			if err != nil {
+				t.Fatalf("installer failed: %v\n%s", err, out)
+			}
+			if calls := r.calls(); !strings.Contains(calls, tc.want+r.repo) {
+				t.Errorf("want %q in:\n%s", tc.want+r.repo, calls)
+			}
+			if !tc.checkout && strings.Contains(r.calls(), "git ") {
+				t.Error("ran git outside a checkout (a Mac without the developer tools would pop up an installer)")
+			}
+		})
+	}
+}

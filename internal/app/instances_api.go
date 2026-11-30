@@ -19,6 +19,7 @@ import (
 func (ws *WebServer) fillAdminStatus(insts []*supervisor.Instance, statuses []supervisor.InstanceStatus) {
 	for i, inst := range insts {
 		statuses[i].Warnings = supervisor.InstanceWarnings(inst)
+		statuses[i].Check = ws.checkStatus(inst)
 		if pct, ok := ws.Mgr.Ram.InstancePct(inst.Conf.Name); ok {
 			statuses[i].RAMPct = &pct
 		}

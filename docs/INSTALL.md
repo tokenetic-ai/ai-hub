@@ -230,32 +230,54 @@ pick them in Settings → Add-ons → Documents ([guide](guide/docs.md)).
 | Tika and SearXNG | Docker | No: press Start with Docker again |
 | AI Hub, llama-server, sd-server | their programs | No: install again |
 
-Stop AI Hub while you copy, so `chats.db` and its `-wal` file match:
+AI Hub backs up everything marked **Yes** above except LoRAs and voice
+recordings (plus SearXNG's `settings.yml`, and the search index unless you
+leave it out) into one `.tar.gz`, while it keeps running:
 
-```bash
-sudo systemctl stop ai-hub
-sudo tar -C /etc -czf ~/ai-hub-backup.tar.gz ai-hub
-sudo systemctl start ai-hub
-```
+- **Settings → Backup → Download backup** asks for your password and
+  downloads it. It holds everyone's passwords (scrambled), the secrets and
+  the API keys: keep it somewhere safe.
+- **Back up every night** (same place, off until you turn it on) writes one
+  into a folder each day at the time you pick, keeping the newest 7 (or as
+  many as you set). The default folder is `backups` next to `config.yaml`;
+  another disk is safer. **Back up now** makes one there at once.
+- **From the command line**, as AI Hub's account:
 
-Or, without stopping it, copy the database with SQLite:
-`sqlite3 /etc/ai-hub/chats.db ".backup '$HOME/chats.db'"`.
+  ```bash
+  sudo -u ai-hub ai-hub -config /etc/ai-hub/config.yaml -backup ~/ai-hub-backup.tar.gz
+  ```
+
+Each backup lists its files with their SHA-256 in a `manifest.json` inside,
+so a damaged or cut-short file is caught before anything is restored.
 
 Settings → Config file → **Export** downloads `config.yaml` with the API keys
-shortened, for sharing or comparing; a backup needs the file itself.
+shortened, for sharing or comparing; a backup needs the real one.
+
+**By hand** (without AI Hub's help): stop AI Hub while you copy, so
+`chats.db` and its `-wal` file match (`sudo systemctl stop ai-hub`, then
+`sudo tar -C /etc -czf ~/ai-hub-backup.tar.gz ai-hub`, then start it), or
+copy the database with SQLite while it runs:
+`sqlite3 /etc/ai-hub/chats.db ".backup '$HOME/chats.db'"`.
 
 ## 8. Moving to a new machine
 
 1. On the new machine, do steps 2 to 4 (driver, llama-server, AI Hub), but
    don't create the admin account.
-2. Put the backup in place, owned by AI Hub's account:
+2. Restore the backup as AI Hub's account, with AI Hub stopped (`-restore`
+   refuses while it runs). `-restore-check` first is a dry run that only
+   checks the file:
 
    ```bash
    sudo systemctl stop ai-hub
-   sudo tar -C /etc -xzf ~/ai-hub-backup.tar.gz
-   sudo chown -R "$USER" /etc/ai-hub
+   sudo -u ai-hub ai-hub -config /etc/ai-hub/config.yaml -restore-check ~/ai-hub-backup.tar.gz
+   sudo -u ai-hub ai-hub -config /etc/ai-hub/config.yaml -restore ~/ai-hub-backup.tar.gz
    sudo systemctl start ai-hub
    ```
+
+   Files already there are never deleted: they are renamed
+   `…before-restore-<date>`. (A backup made by hand with `tar` goes back the
+   same way: `sudo tar -C /etc -xzf …`, then `sudo chown -R` AI Hub's
+   account.)
 
 3. Sign in with your old account. In Settings → System, check the
    `llama-server` path (and in Add-ons, sd-server and audiocpp_server's); on
@@ -265,7 +287,8 @@ shortened, for sharing or comparing; a backup needs the file itself.
 
 A newer AI Hub upgrades an older `chats.db` on its first start, and an
 older AI Hub can't open it afterwards, so keep the backup until the new
-machine works.
+machine works. `-restore` refuses a backup from a newer AI Hub, and says
+which version made it.
 
 ## 9. Updating
 

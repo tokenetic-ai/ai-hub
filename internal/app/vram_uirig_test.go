@@ -51,6 +51,11 @@ func runUIRig(dir string) {
 	}
 	os.Setenv(fakes.FakeServerEnv, "1") // the instances it starts are fake servers
 	supervisor.NewRAMSys = func() supervisor.RamOS { return &uiRigRAM{res: map[string]int64{}, locked: map[string]bool{}} }
+	// AI_HUB_UI_RIG_RELEASES points the update check at a fake GitHub, as
+	// release v0.2.0, so the update bar can be looked at.
+	if u := os.Getenv("AI_HUB_UI_RIG_RELEASES"); u != "" {
+		updatesURL, updatesFirst, buildInfo.Version = u, 2*time.Second, "v0.2.0"
+	}
 	Main()
 }
 

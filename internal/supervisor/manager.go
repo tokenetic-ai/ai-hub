@@ -51,6 +51,10 @@ type Manager struct {
 	Sched *loadScheduler
 	// Ram keeps on-request models' files in the page cache (Linux).
 	Ram *ramCache
+	// OnReady, when set, is called (in its own goroutine) each time an
+	// instance first answers its health checks after a start: the web layer
+	// checks what a new model can do (modelcheck). Set it before StartAll.
+	OnReady func(*Instance)
 }
 
 var ErrShuttingDown = errors.New("manager is shutting down")
@@ -593,6 +597,9 @@ func (m *Manager) healthCheckLoop(inst *Instance, ctx context.Context, p *proc) 
 					log.Printf("[%s] health check passed, marked running", inst.Conf.Name)
 					if ready {
 						m.Vram.recordReady(inst, p, time.Now())
+						if f := m.OnReady; f != nil {
+							go f(inst)
+						}
 					}
 				}
 			} else if state != StateStarting {

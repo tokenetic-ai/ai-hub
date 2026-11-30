@@ -3,8 +3,8 @@
 Talk with your AI like in any chat app. Conversations are saved and can be
 sorted into folders, a reply keeps going if you close the tab, and you can
 attach files and pictures. This page covers the chat history, folders,
-formulas and diagrams, chat settings, attached files and documents (Tika),
-and the image reader.
+formulas and diagrams, chat settings, speaking instead of typing, attached
+files and documents (Tika), and the image reader.
 
 ## Chat history
 
@@ -81,6 +81,35 @@ every chat. On the first start, those defaults are removed from stored chats
 (chat schema v7), so the chats follow the general settings; values someone
 changed stay the chat's own. To keep the old numbers everywhere, enter them
 under Settings → Chat.
+
+## Speak instead of typing
+
+When a model on this machine can hear speech, the message box gets a
+**microphone** button. Tap it, speak, and tap it again: your words appear in
+the box, to check and send. The recording is turned into text by that model,
+on this machine; it never goes to a cloud model. A recording stops by itself
+after two minutes, and the **×** next to the timer throws it away.
+
+**A model that hears** is a llama-server model with an audio projector
+(`mmproj`), such as Voxtral Mini 3B (`ggml-org/Voxtral-Mini-3B-2507-GGUF`) or
+Qwen2.5-Omni 3B or 7B, added on the Models and Instances pages like any
+other. AI Hub uses the fallback model first if it hears, then the other
+models in order; one that is loaded on request wakes up for it. The button
+shows only while such a model exists.
+
+**Read replies aloud (talk mode).** With read aloud set up (see
+[Text to speech](speech.md)), a speaker button appears next to the
+microphone. Turned on, a spoken message is sent at once (when the box was
+empty), and its reply is read aloud when it's done: a conversation without
+the keyboard. The switch is kept in this browser.
+
+**Phones and HTTPS.** Browsers let a page record from the microphone only
+over HTTPS or on the machine itself (`localhost`). A phone that opens AI Hub
+at `http://<server-ip>:8080` can't record live, so the microphone opens the
+phone's own recorder instead (on Android, the sound recorder app; an iPhone
+may offer only its files): record, finish, and the words appear the same
+way. Any recording the browser can play works; the page turns it into the
+format the model wants, so the server needs no ffmpeg for this.
 
 ## Files and documents in the chat
 

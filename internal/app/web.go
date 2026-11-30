@@ -130,6 +130,13 @@ type WebServer struct {
 
 	// serviceJobs are the Docker starts and stops Settings asked for.
 	serviceJobs serviceJobs
+	// updates is the daily look for a newer AI Hub (updates_api.go).
+	updates *updateWatch
+	// backups are Settings → Backup's download links and nightly backup
+	// (backup_api.go).
+	backups backupState
+	// checks run the capability check on new models (modelcheck_api.go).
+	checks *checkRunner
 }
 
 type ServerStatus struct {
@@ -141,7 +148,10 @@ type ServerStatus struct {
 	// RestartNeeded: a Settings section changed since AI Hub started (admins).
 	RestartNeeded bool `json:"restart_needed,omitempty"`
 	// Build is the source this AI Hub was built from (admins; Settings, About).
-	Build       *BuildInfo               `json:"build,omitempty"`
+	Build *BuildInfo `json:"build,omitempty"`
+	// Update is the check for a newer AI Hub (admins; Settings, About, and
+	// the bar when one is out).
+	Update      *UpdateStatus            `json:"update,omitempty"`
 	Addresses   []supervisor.HostAddress `json:"addresses"`
 	ChatHistory bool                     `json:"chat_history"`
 	Documents   docStatus                `json:"documents"`
@@ -157,6 +167,9 @@ type ServerStatus struct {
 	PublicAPI *funnel.FunnelStatus `json:"public_api,omitempty"`
 	// OnDemand is load on request's master switch (Settings).
 	OnDemand bool `json:"on_demand"`
+	// Hears: a model on this machine hears speech, so the chat shows its
+	// microphone (/api/transcribe).
+	Hears bool `json:"hears"`
 	// ChatTools are the composer's tool switches for this user.
 	ChatTools []tools.ToolToggle `json:"chat_tools"`
 	// Docs is the Docs feature's limits; absent when it's off or not for
@@ -196,6 +209,8 @@ func NewWebServer(mgr *supervisor.Manager, cfg *config.Config, dlm *hfcache.Down
 		mux:       http.NewServeMux(),
 		hostname:  strings.ToLower(strings.TrimSuffix(hostname, ".")),
 		started:   time.Now(),
+		updates:   newUpdateWatch(),
+		checks:    newCheckRunner(),
 	}
 	ws.HostOK = ws.hostAllowed
 	ws.crawl = webtools.NewCrawlEngine(webConf.Fetch, crawlConf, ws.Tika, cfg)
@@ -232,6 +247,13 @@ func NewWebServer(mgr *supervisor.Manager, cfg *config.Config, dlm *hfcache.Down
 	ws.mux.HandleFunc("/api/attachments/", ws.handleAttachment)
 	ws.mux.HandleFunc("/api/extract", ws.handleExtract)
 	ws.mux.HandleFunc("/api/describe", ws.handleDescribe)
+	ws.mux.HandleFunc("/api/transcribe", ws.handleTranscribe)
+	ws.mux.HandleFunc("/api/setup/wizard", ws.handleWizard)
+	ws.mux.HandleFunc("/api/catalog", ws.handleCatalog)
+	ws.mux.HandleFunc("/api/catalog/install", ws.handleCatalogInstall)
+	ws.mux.HandleFunc("/api/backup", ws.handleBackup)
+	ws.mux.HandleFunc("/api/backup/download", ws.handleBackupDownload)
+	ws.mux.HandleFunc("/api/backup/now", ws.handleBackupNow)
 	ws.mux.HandleFunc("/api/enhance", ws.handleEnhance)
 	ws.mux.HandleFunc("/api/webtools", ws.handleWebTools)
 	ws.mux.HandleFunc("/api/auth/me", ws.handleAuthMe)
@@ -456,6 +478,7 @@ func (ws *WebServer) handleStatus(w http.ResponseWriter, r *http.Request) {
 		ChatHistory:      ws.Chats != nil,
 		Documents:        ws.docStatus(),
 		OnDemand:         ws.Cfg.OnDemandParams().Enabled,
+		Hears:            ws.LocalHearing(r.Context(), false) != nil,
 	}
 	status.ImageModels = []imagegen.ImageModelStatus{}
 	if ws.ImageGen != nil {
@@ -477,6 +500,7 @@ func (ws *WebServer) handleStatus(w http.ResponseWriter, r *http.Request) {
 		status.DocModels = ws.docModels.Status()
 		status.RestartNeeded = ws.restartNeeded()
 		status.Build = &buildInfo
+		status.Update = ws.updateStatus()
 	}
 	if !auth.IsAdmin(r) {
 		status.Addresses, status.PublicAPI = []supervisor.HostAddress{}, nil
@@ -612,6 +636,9 @@ func (ws *WebServer) handleInstanceAction(w http.ResponseWriter, r *http.Request
 	case "measure":
 		ws.handleMeasure(w, r, inst)
 
+	case "check":
+		ws.handleCheckAgain(w, r, inst)
+
 	case "warm":
 		ws.handleWarm(w, r, inst)
 
@@ -625,13 +652,13 @@ func (ws *WebServer) handleInstanceAction(w http.ResponseWriter, r *http.Request
 			// A sleeping model answers with what its last run said.
 			if last, ok := inst.LastProps(); ok && inst.State() != supervisor.StateRunning {
 				last.Cached = true
-				httpx.WriteJSON(w, http.StatusOK, last)
+				httpx.WriteJSON(w, http.StatusOK, ws.withCheck(inst, last))
 				return
 			}
 			http.Error(w, err.Error(), http.StatusConflict)
 			return
 		}
-		httpx.WriteJSON(w, http.StatusOK, p)
+		httpx.WriteJSON(w, http.StatusOK, ws.withCheck(inst, p))
 
 	default:
 		http.NotFound(w, r)

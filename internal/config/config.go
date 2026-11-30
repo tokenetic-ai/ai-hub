@@ -100,7 +100,13 @@ type Config struct {
 	Docs DocsConf `yaml:"docs,omitempty" json:"docs"`
 	// OnDemand loads models set to load: on_demand when a request needs them
 	// and unloads them when idle. A normal setting (Settings).
-	OnDemand  OnDemandConf   `yaml:"on_demand" json:"on_demand"`
+	OnDemand OnDemandConf `yaml:"on_demand" json:"on_demand"`
+	// Updates is the daily check for a new AI Hub release (on unless turned
+	// off); it applies at once, like the settings below.
+	Updates UpdatesConf `yaml:"updates,omitempty" json:"updates"`
+	// Backup is the nightly backup (Settings → Backup); a new folder asks
+	// for the admin's password. It applies at once.
+	Backup    BackupConf     `yaml:"backup,omitempty" json:"backup"`
 	Instances []InstanceConf `yaml:"instances" json:"instances"`
 
 	Mu   sync.RWMutex `yaml:"-" json:"-"`
@@ -548,6 +554,9 @@ func (cfg *Config) Validate() error {
 	if err := cfg.RAMCache.check(); err != nil {
 		errs = append(errs, err)
 	}
+	if err := cfg.Backup.check(); err != nil {
+		errs = append(errs, err)
+	}
 	if err := cfg.MCP.check(); err != nil {
 		errs = append(errs, err)
 	}
@@ -754,6 +763,12 @@ type Settings struct {
 	// RAMCache keeps on-request models' files in RAM; when sent it replaces
 	// the section whole.
 	RAMCache *RAMCacheConf `json:"ram_cache,omitempty"`
+	// Updates is the daily check for a new version; when sent it replaces
+	// the section whole.
+	Updates *UpdatesConf `json:"updates,omitempty"`
+	// Backup is the nightly backup; when sent it replaces the section whole.
+	// A new folder asks for the admin's password.
+	Backup *BackupConf `json:"backup,omitempty"`
 }
 
 func (cfg *Config) GetSettings() Settings {
@@ -773,6 +788,8 @@ func (cfg *Config) GetSettings() Settings {
 		loadMode = LoadModeDefault
 	}
 	ram := cfg.RAMCache
+	updates := cfg.Updates
+	bk := cfg.Backup
 	return Settings{
 		ServerBin:           cfg.ServerBin,
 		ManagerPort:         cfg.ManagerPort,
@@ -797,6 +814,8 @@ func (cfg *Config) GetSettings() Settings {
 		OnDemand:            &od,
 		LoadMode:            &loadMode,
 		RAMCache:            &ram,
+		Updates:             &updates,
+		Backup:              &bk,
 	}
 }
 
@@ -855,6 +874,12 @@ func (cfg *Config) UpdateSettings(s Settings, confirmed bool) (reason string, er
 		if err := s.RAMCache.check(); err != nil {
 			return "", err
 		}
+	}
+	if s.Backup != nil {
+		if err := s.Backup.check(); err != nil {
+			return "", err
+		}
+		reason = firstReason(reason, backupDirChange(cfg.Backup, *s.Backup))
 	}
 	if s.ExtraArgs != nil {
 		if err := CheckRemovedFlags("extra_args", *s.ExtraArgs); err != nil {
@@ -985,6 +1010,12 @@ func (cfg *Config) UpdateSettings(s Settings, confirmed bool) (reason string, er
 	}
 	if s.RAMCache != nil {
 		cfg.RAMCache = *s.RAMCache
+	}
+	if s.Updates != nil {
+		cfg.Updates = *s.Updates
+	}
+	if s.Backup != nil {
+		cfg.Backup = *s.Backup
 	}
 
 	return reason, cfg.saveOrRollbackLocked(prev)

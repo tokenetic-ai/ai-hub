@@ -18,7 +18,9 @@ with no subscription and no fee per message. You set it up once; your family
 just signs in and chats.
 
 - **Private.** Chats and documents stay on your computer. Cloud models are
-  there only if you want them.
+  there only if you want them. Once a day AI Hub asks GitHub whether a new
+  version is out, sending nothing but its version number; one switch in
+  Settings → About turns that off.
 - **Easy for everyone.** Family members get a simple chat, join by scanning
   a QR code, and can add it to their phone's home screen like an app.
 - **Free at home.** No cost for personal and other noncommercial use. For a
@@ -42,9 +44,11 @@ program on one port.
 | **Web search and pages** | The AI searches the web and reads pages while it answers, and says where it found things; reading pages is on from the start, search needs SearXNG | [web tools](docs/guide/web-tools.md) |
 | **Pictures** | Make pictures from a description, or change one you attach | [images](docs/guide/images.md) |
 | **Read aloud** | Replies read aloud, in several voices and languages | [speech](docs/guide/speech.md) |
+| **Speak instead of typing** | A microphone in the chat: your words are turned into text on this machine; with read aloud, talk without the keyboard | [chat](docs/guide/chat.md#speak-instead-of-typing) |
 | **Cloud models** | Large models from the Tokenetic AI Cloud next to your own: sign up at [app.tokenetic.ai](https://app.tokenetic.ai/), paste one key, and choose who may use them and how much | [cloud](docs/guide/cloud.md) |
 | **Dashboard** | How busy your AI is: questions, speed, and the graphics card's load, temperature and memory over time | [dashboard](docs/guide/dashboard.md) |
-| **Model loading** | Checks that a model fits before it starts; loads models when they're asked for and unloads idle ones | [loading](docs/guide/loading.md) |
+| **Model library** | Every chat model Unsloth publishes, fitted to your machine: three recommended for it, the popular ones, each size and quality marked as fitting or not, and one click to download and set up | [quick start](#quick-start) |
+| **Model loading** | Checks that a model fits before it starts; loads models when they're asked for and unloads idle ones; tests what each new model can really do (tools, pictures, speed) | [loading](docs/guide/loading.md) |
 | **For your apps** | An OpenAI-compatible API (`/v1`) for the OpenAI SDKs, Open WebUI, n8n, aider, Codex CLI…; API keys with limits | [api](docs/guide/api.md) |
 | **Tools (MCP)** | Tools from MCP servers in the chat, each call approved first | [mcp](docs/guide/mcp.md) |
 | **Crawler** | A built-in browser for pages that need one, answers from site APIs, and a crawl API for apps at `/v1/crawl/`; off until you turn it on | [web tools](docs/guide/web-tools.md#the-crawler) |
@@ -89,27 +93,52 @@ bash install.sh
 | Log | `~/Library/Logs/AI Hub/ai-hub.log` | `journalctl -u ai-hub -f` |
 
 **3. Open AI Hub** (on a Mac it opens by itself; on Linux the installer prints
-the address, `http://<this machine>:8080/`) and create your admin account. The
-page asks for nothing else first.
+the address, `http://<this machine>:8080/`) and create your admin account. A
+few setup steps follow, made for a phone too: AI Hub shows the three models
+that fit this machine best and sets up the one you pick (step 4 below, in one
+tap), you add your family's
+accounts and see the code they scan, and you turn on extras (web search, read
+aloud, documents, a nightly backup). Each step can be skipped; Settings →
+About runs them again.
 
-**4. Your first model.** On the **Models** page, type the repository, press
-**Find quants**, pick `Q4_K_M` and **Download**. Then on **Instances**, add it,
-name it *Assistant* for the chat, and choose **Always on**. Which one, by your
-GPU's memory (on a Mac, by its memory):
+**4. Your first model.** The **Models** page opens on the **Model
+library**: every chat model [Unsloth](https://huggingface.co/unsloth)
+publishes on Hugging Face, fitted to this machine. At the top, **Recommended
+for this machine** shows three, best first. Press **Download and set up**:
+AI Hub downloads the model (and its vision file, for models that see
+images), checks every file against its published SHA-256, and sets it up as
+*Assistant*, **Always on**, ready to chat. What it picks first:
 
-| GPU memory (Mac) | Model | Download |
+| Your machine | It picks | Download |
 |---|---|---|
-| 8 GB (16 GB Mac) | `unsloth/Qwen3.5-4B-GGUF` | 3.4 GB |
-| 12–16 GB (24 GB Mac) | `unsloth/Qwen3.5-9B-GGUF` | 5.7 GB |
-| 24 GB (32–48 GB Mac) | `unsloth/Qwen3.5-27B-GGUF` | 16.7 GB |
-| 32 GB or more (64 GB Mac) | `unsloth/Qwen3.5-35B-A3B-GGUF` | 22 GB, and fast: only 3B of it works on each word |
+| Graphics card with 4 GB | Qwen3.5 2B | 1.9 GB |
+| Graphics card with 6–8 GB | Qwen3.5 4B | 3.3 GB |
+| Graphics card with 10–16 GB | Qwen3.5 9B | 6.4 GB |
+| Graphics card with 24 GB or more | Qwen3.8 27B | 17.3 GB |
+| Mac with 8 GB | Gemma 4 QAT E2B | 3.4 GB |
+| Mac with 16–32 GB | Qwen3.5 9B | 6.4 GB |
+| Mac with 48–128 GB | Gemma 4 26B-A4B | 17.0 GB |
+| Mac with 192 GB or more | Qwen3.5 122B-A10B | 72.6 GB |
+| No graphics card, 8 GB of RAM | Qwen3.5 0.8B | 0.7 GB |
+| No graphics card, 16 GB of RAM | Gemma 4 E2B | 3.9 GB |
+| No graphics card, 24 GB of RAM or more | Qwen3.5 4B | 3.3 GB |
 
-These are the stock models, which suit a family. Bigger ones answer better
-but need more memory; the Instances page's **Check VRAM** tells you before
-you start one whether it fits. Each model has its own licence, separate from
-AI Hub's; some (a few image and voice presets among them) aren't free for
-business use, so read the model's card on Hugging Face before using one in a
-business.
+It recommends popular, recent, general chat models from well-known labs
+whose 4-bit file fits with room for a long chat (32K tokens or more) and
+answers at a good pace on this machine; the second and third come from other
+makers. Below them, **Popular right now** shows the most downloaded models
+of the month, and **All models** every one, a card per family: pick a size
+(a green dot fits, amber only just fits or runs slowly, an empty one is too
+big) and a quality (2-bit to 8-bit; 4-bit is the usual choice), then
+**Download and set up**. Search and the filters (**Fits this machine**,
+**Sees images**, **Thinks first**, **Code**) narrow the list. Each model has
+its own licence, separate from AI Hub's; a card says when a licence may
+limit business use, so read the model's card on Hugging Face (the link on
+each card) before using one in a business. For a model from another
+publisher, **Other repos** downloads any GGUF repo: type it, press **Find
+quants**, pick one and **Download**, then add it on **Instances**, where
+**Check VRAM** tells you before you start it whether it fits. **On disk**
+lists what you have.
 
 **5. Invite your family.** In **Settings → Users**, add an account for each
 person (role *User*) and tell them their name and password. They only chat;
@@ -143,11 +172,11 @@ More in [INSTALL's troubleshooting](docs/INSTALL.md#11-troubleshooting).
 
 | | |
 |---|---|
-| Upgrade | `git pull`, then `bash install.sh` again: it rebuilds and restarts |
+| Upgrade | `git pull`, then `bash install.sh` again: it rebuilds and restarts. Admins see a bar when a new version is out (red for a security fix) |
 | Remove | `bash install.sh --uninstall` stops AI Hub and removes it from startup; your chats, accounts and config stay ([everything else](docs/INSTALL.md#10-uninstalling)) |
 
 Installing on Linux step by step (the GPU driver, llama.cpp, the add-ons),
-backups, moving to a new machine, updating and uninstalling:
+backups (Settings → Backup), moving to a new machine, updating and uninstalling:
 [docs/INSTALL.md](docs/INSTALL.md).
 
 ### Cloud models (optional)
@@ -243,6 +272,8 @@ switch at the top shows the technical ones.
 | System (Advanced) | The `llama-server` program, more model folders, the Tokenetic AI Cloud's address, secrets, health checks |
 | Supervisor, GPU backend, Server defaults, Load on request, Keep models in RAM (Advanced) | How models are started, restarted, loaded and kept |
 | Config file (Advanced) | Export and import `config.yaml` |
+| Backup | Download a backup (asks for your password), and a nightly backup into a folder |
+| About | The version, and **Tell me when a new version is out** (on by default; applies at once) |
 
 Models and instances are set on the **Models** and **Instances** pages.
 
@@ -276,6 +307,8 @@ Command-line flags:
 | `-config PATH` | The config file (default `config.yaml`) |
 | `-chat-db PATH` | The chat and accounts database (default `chats.db` next to the config) |
 | `-set-password NAME` | Set an account's password from stdin and exit |
+| `-backup FILE` | Back up accounts, chats, settings, secrets and Docs to FILE while AI Hub runs, and exit |
+| `-restore FILE`, `-restore-check FILE` | Restore a backup (AI Hub stopped; the files there are kept, renamed), or only check it, and exit |
 | `-version` | Print the version (and the commit it was built from) and exit |
 
 Default ports: AI Hub on 8080; your instances on the ports you give

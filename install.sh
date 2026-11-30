@@ -27,16 +27,33 @@ if [ "${1:-}" = "--uninstall" ]; then
     UNINSTALL=1
 fi
 
+# version_flags prints the -ldflags that stamp the newest release tag of this
+# checkout (v0.2.0) into the build, so Settings → About and the update check
+# know the version. Prints nothing outside a git checkout (a downloaded zip:
+# on a Mac without the developer tools, git would pop up an installer) or
+# before the first tag; the build then says "dev".
+version_flags() {
+    [ -e "$SCRIPT_DIR/.git" ] || return 0
+    command -v git >/dev/null 2>&1 || return 0
+    local tag
+    tag=$(git -C "$SCRIPT_DIR" describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null) || return 0
+    case "$tag" in
+        v[0-9]*.[0-9]*.[0-9]*) printf '%s' "-X github.com/tokenetic-ai/ai-hub/internal/app.Version=$tag" ;;
+    esac
+}
+
 # build makes ./ai-hub from the source; always when Go is there (incremental,
 # so cheap), so re-running after `git pull` never installs a stale binary.
 build() {
     if command -v go >/dev/null 2>&1; then
         echo "==> Building AI Hub..."
+        local flags
+        flags=$(version_flags)
         if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
             # Build as the invoking user so the repo isn't left owned by root.
-            sudo -u "$SUDO_USER" env "PATH=$PATH" bash -c 'cd "$1" && go build -o ai-hub ./cmd/ai-hub' _ "$SCRIPT_DIR"
+            sudo -u "$SUDO_USER" env "PATH=$PATH" bash -c 'cd "$1" && go build ${2:+-ldflags "$2"} -o ai-hub ./cmd/ai-hub' _ "$SCRIPT_DIR" "$flags"
         else
-            (cd "$SCRIPT_DIR" && go build -o ai-hub ./cmd/ai-hub)
+            (cd "$SCRIPT_DIR" && go build ${flags:+-ldflags "$flags"} -o ai-hub ./cmd/ai-hub)
         fi
     elif [ -f "$SCRIPT_DIR/ai-hub" ]; then
         echo "WARNING: Go isn't installed; installing the existing $SCRIPT_DIR/ai-hub, which may be out of date." >&2

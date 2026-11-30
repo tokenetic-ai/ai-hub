@@ -550,7 +550,8 @@ func OddPath(p string) bool {
 
 // UserMay reports whether a user who isn't an admin may make this request:
 // chatting, their own chats and folders, what a chat uses (the image reader,
-// the prompt enhancer, documents, voices) and which models run. GPUs, logs,
+// the prompt enhancer, documents, voices, the microphone) and which models
+// run. GPUs, logs,
 // starting, stopping or changing anything is the admin's.
 func UserMay(method, p string) bool {
 	if OddPath(p) {
@@ -561,7 +562,7 @@ func UserMay(method, p string) bool {
 	case "/api/status", "/api/instances", "/api/metrics", "/api/settings", "/api/tools", "/api/cloud":
 		// /api/cloud shows a user only their own cloud models and limit.
 		return read
-	case "/api/chats", "/api/extract", "/api/describe", "/api/enhance", "/api/auth/logout", "/api/auth/password":
+	case "/api/chats", "/api/extract", "/api/describe", "/api/enhance", "/api/transcribe", "/api/auth/logout", "/api/auth/password":
 		return true
 	}
 	if strings.HasPrefix(p, "/api/chats/") {
