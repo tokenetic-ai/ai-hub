@@ -3,9 +3,7 @@ package supervisor
 import (
 	"bufio"
 	"context"
-	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net"
 	"net/http"
@@ -118,6 +116,8 @@ type Instance struct {
 	// launchWarn is what the last launch couldn't do as configured (a load
 	// mode the build doesn't have).
 	launchWarn string
+	// warm is an image model's warm-up picture (health_image.go).
+	warm imageWarmup
 	// RawProps is the last /props answer (hostinfo.go).
 	RawProps atomic.Pointer[propsEntry]
 }
@@ -623,31 +623,20 @@ func (inst *Instance) CheckHealth(ctx context.Context) bool {
 	if timeout <= 0 {
 		timeout = 5 * time.Second
 	}
-	path := "/health"
+	client := &http.Client{Timeout: timeout}
 	if inst.Conf.Role == config.RoleImageGen {
-		// sd-server has no /health; this answers once the model is loaded.
-		path = "/sdcpp/v1/models/status"
+		return inst.imageReady(ctx, client)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, inst.BaseURL()+path, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, inst.BaseURL()+"/health", nil)
 	if err != nil {
 		return false
 	}
-	client := &http.Client{Timeout: timeout}
 	resp, err := client.Do(req)
 	if err != nil {
 		return false
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return false
-	}
-	if inst.Conf.Role == config.RoleImageGen {
-		var s struct {
-			State string `json:"state"`
-		}
-		return json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&s) == nil && s.State == "ready"
-	}
-	return true
+	return resp.StatusCode == http.StatusOK
 }
 
 // killProcess is called by the health-check loop when an instance is wedged.

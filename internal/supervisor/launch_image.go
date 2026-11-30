@@ -73,8 +73,8 @@ func buildImageGenLaunch(conf config.InstanceConf, cfg *config.Config) (launchSp
 	if len(p.Sigmas) > 0 {
 		args = append(args, "--sigmas", formatFloats(p.Sigmas))
 	}
-	// Load every weight before listening, so "running" means ready and the
-	// first image isn't slowed by reading the model from disk.
+	// Load every weight at once when the model loads: at start in builds
+	// before 2026-11-24, for the warm-up picture in later ones (imageReady).
 	args = append(args, "--eager-load")
 	if len(conf.GPUIDs) == 2 {
 		// The visibility variable renumbers the two GPUs 0 and 1.

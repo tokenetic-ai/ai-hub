@@ -80,8 +80,8 @@ func RunFakeServer(args []string) {
 		runFakeTailscale(args)
 		return
 	}
-	if port := fakeArg(args, "--listen-port", ""); port != "" {
-		runFakeSDServer(fakeArg(args, "--listen-ip", "127.0.0.1"), port)
+	if fakeArg(args, "--listen-port", "") != "" {
+		runFakeSDServer(args)
 		return
 	}
 	if conf := fakeArg(args, "--config", ""); conf != "" {

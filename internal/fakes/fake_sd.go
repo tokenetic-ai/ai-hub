@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -23,7 +24,10 @@ type FakeSD struct {
 	Mu      sync.Mutex
 	steps   int
 	Outcome string // "" completes, "failed", "hang"
-	State   string // models/status; "" is ready
+	// State is models/status: "" is "ready", a build that loaded the model
+	// at start; "configured" is a newer one, which loads it for a picture.
+	State   string
+	FailLog io.Writer // gets an out-of-memory line when a job fails
 	Hold    chan struct{}
 	bodies  []map[string]any
 	Polls   map[string]int
@@ -125,6 +129,9 @@ func (f *FakeSD) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			job = map[string]any{"id": id, "status": "generating", "started": 1000,
 				"preview": map[string]any{"pass": 1, "step": min(n, f.steps), "total_steps": f.steps, "b64_json": pic}}
 		case f.Outcome == "failed":
+			if f.FailLog != nil && n == f.steps+1 {
+				fmt.Fprintln(f.FailLog, "ggml_backend_cuda_buffer_type_alloc_buffer: allocating 9000.00 MiB on device 0: cudaMalloc failed: out of memory")
+			}
 			job = map[string]any{"id": id, "status": "failed", "error": map[string]string{"code": "generation_failed", "message": "out of memory"}}
 		default:
 			job = map[string]any{"id": id, "status": "completed", "started": 1000, "completed": 4000,
@@ -151,13 +158,17 @@ func (f *FakeSD) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func runFakeSDServer(host, port string) {
-	ln, err := net.Listen("tcp", net.JoinHostPort(host, port))
+// runFakeSDServer is the fake as a process. --fake-sd-state and
+// --fake-sd-outcome set State and Outcome; a failed job logs to stderr.
+func runFakeSDServer(args []string) {
+	ln, err := net.Listen("tcp", net.JoinHostPort(fakeArg(args, "--listen-ip", "127.0.0.1"), fakeArg(args, "--listen-port", "")))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "fake sd-server listen:", err)
 		os.Exit(1)
 	}
-	_ = http.Serve(ln, NewFakeSD())
+	f := NewFakeSD()
+	f.State, f.Outcome, f.FailLog = fakeArg(args, "--fake-sd-state", ""), fakeArg(args, "--fake-sd-outcome", ""), os.Stderr
+	_ = http.Serve(ln, f)
 }
 
 func (f *FakeSD) Snapshot() (bodies []map[string]any, cancels []string) {

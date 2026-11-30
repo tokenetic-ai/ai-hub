@@ -88,8 +88,12 @@ How it works:
   it starts by itself when its files are in.
 - `sd-server` always listens on 127.0.0.1: it has no auth and answers any
   browser origin, so the chat and other apps reach it only through
-  AI Hub. It loads every weight before it listens (`--eager-load`), so
-  "running" means ready.
+  AI Hub. A model shows as running only once all its weights are in memory,
+  so the first picture doesn't wait for the disk. Older `sd-server` builds
+  load the weights at start (`--eager-load`). Builds from 2026-11-24 on load
+  them for the first picture, so AI Hub has the model make one tiny picture
+  while it shows as starting. If that picture fails (out of memory, say),
+  the start fails with the reason.
 - With two GPUs in `gpu_ids`, the model runs on the first and its text encoder
   on the second (`--backend all=rocm0,te=rocm1`, or `vulkan0`/`cuda0`).
 - The chat sends the size picked in the composer (1024 × 1024 by default) and
