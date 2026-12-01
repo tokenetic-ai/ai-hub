@@ -188,6 +188,19 @@ CREATE TABLE IF NOT EXISTS sessions (
 	expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+-- Connected apps (a browser extension, say): signed in with a code the person
+-- approved on AI Hub's page. Only the token's hash is kept; id is what the
+-- page shows and removes. Added without a version bump: an older AI Hub
+-- doesn't read it, so going back to one still works.
+CREATE TABLE IF NOT EXISTS client_tokens (
+	id           TEXT PRIMARY KEY,
+	token_hash   TEXT NOT NULL UNIQUE, -- SHA-256 of the token, never the token
+	user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	name         TEXT NOT NULL,
+	created_at   INTEGER NOT NULL,
+	last_used_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS client_tokens_user ON client_tokens(user_id);
 -- Chat folders (v9), private to their owner like chats. Deleting a folder
 -- moves or deletes its chats in the same transaction (no foreign key).
 CREATE TABLE IF NOT EXISTS folders (

@@ -358,6 +358,9 @@ func (us *UserStore) Update(id string, p UserPatch, keep string) (User, error) {
 			if _, err := tx.Exec(`UPDATE users SET pass = ? WHERE id = ?`, hash, id); err != nil {
 				return err
 			}
+			if _, err := tx.Exec(`DELETE FROM client_tokens WHERE user_id = ?`, id); err != nil {
+				return err
+			}
 			if _, err := tx.Exec(`DELETE FROM sessions WHERE user_id = ? AND id != ?`, id, keep); err != nil {
 				return err
 			}
@@ -391,6 +394,9 @@ func (us *UserStore) Remove(id string) error {
 }
 
 func (us *UserStore) SignOutEverywhere(id string) error {
+	if _, err := us.Db.Exec(`DELETE FROM client_tokens WHERE user_id = ?`, id); err != nil {
+		return err
+	}
 	_, err := us.Db.Exec(`DELETE FROM sessions WHERE user_id = ?`, id)
 	return err
 }
@@ -537,9 +543,11 @@ func ClearSessionCookie(w http.ResponseWriter, r *http.Request) {
 }
 
 // AuthPublic are what someone who hasn't signed in may load: the page, its
-// files, and signing in.
+// files, signing in, and what an app needs to ask to be connected (what this
+// hub is, asking for a code, and fetching its token once approved).
 func AuthPublic(p string) bool {
-	return p == "/" || strings.HasPrefix(p, "/static/") || p == "/api/auth/me" || p == "/api/auth/login"
+	return p == "/" || strings.HasPrefix(p, "/static/") || p == "/api/auth/me" || p == "/api/auth/login" ||
+		p == "/connect" || p == "/api/hello" || p == "/api/auth/device" || p == "/api/auth/device/token"
 }
 
 // OddPath is a path with dot segments or doubled slashes, which the mux
@@ -564,6 +572,12 @@ func UserMay(method, p string) bool {
 		return read
 	case "/api/chats", "/api/extract", "/api/describe", "/api/enhance", "/api/transcribe", "/api/auth/logout", "/api/auth/password":
 		return true
+	case "/api/auth/device/approve", "/api/auth/clients":
+		// Connecting an app to one's own account, and seeing or removing them.
+		return true
+	}
+	if strings.HasPrefix(p, "/api/auth/clients/") {
+		return method == http.MethodDelete
 	}
 	if strings.HasPrefix(p, "/api/chats/") {
 		return true

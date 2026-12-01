@@ -1,0 +1,29 @@
+/* The page where people approve an app (the AI HUB browser extension, say)
+   and see the apps connected to their account. */
+.cx-body { min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 56px 20px; background: var(--bg-primary); color: var(--text-primary); font-family: var(--font-sans); }
+.cx-card { width: 100%; max-width: 460px; background: var(--bg-secondary); border: 1px solid var(--border-hover); border-radius: 14px; padding: 26px 26px 22px; box-shadow: var(--shadow-md); }
+.cx-brand { display: flex; align-items: center; gap: 10px; color: var(--text-secondary); font-weight: 600; margin-bottom: 18px; }
+.cx-brand img { width: 28px; height: 28px; border-radius: 7px; }
+.cx-card h1 { font-size: 20px; font-weight: 600; line-height: 1.3; margin: 0 0 8px; }
+.cx-lead { color: var(--text-secondary); font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
+.cx-code { font-family: var(--font-mono); font-size: 22px; letter-spacing: .12em; text-align: center; padding: 12px; border-radius: 10px; background: var(--bg-primary); border: 1px dashed var(--border-hover); margin: 0 0 16px; }
+.cx-form { display: grid; gap: 12px; }
+.cx-form label { display: grid; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.cx-form input { height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-hover); background: var(--bg-primary); color: var(--text-primary); font: inherit; font-size: 14px; }
+.cx-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.cx-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.cx-btn { height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--border-hover); background: var(--bg-tertiary); color: var(--text-primary); font: 500 14px var(--font-sans); cursor: pointer; }
+.cx-btn:hover { background: var(--bg-elevated); }
+.cx-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.cx-btn.primary:hover { background: var(--accent-hover); }
+.cx-btn.small { height: 28px; padding: 0 10px; font-size: 12.5px; }
+.cx-btn:disabled { opacity: .5; cursor: default; }
+.cx-err { color: var(--danger); font-size: 13.5px; margin: 8px 0 0; }
+.cx-ok { color: var(--accent); font-weight: 600; }
+.cx-note { color: var(--text-tertiary); font-size: 12.5px; line-height: 1.5; margin: 14px 0 0; }
+.cx-apps { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); }
+.cx-apps h2 { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.cx-app { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.cx-app:last-child { border-bottom: none; }
+.cx-app-main { flex: 1; min-width: 0; display: grid; }
+.cx-app-when { color: var(--text-tertiary); font-size: 12px; }

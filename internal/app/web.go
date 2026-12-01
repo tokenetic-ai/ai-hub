@@ -111,6 +111,8 @@ type WebServer struct {
 	// opened (authErr then says why, and nothing but the page is served).
 	users   *auth.UserStore
 	authErr error
+	// pairs holds the codes apps asked for to be connected (pairing.go).
+	pairs *pairStore
 
 	// sampler reads GPUs and instances for the dashboard every 15 s.
 	sampler *dashSampler
@@ -211,6 +213,7 @@ func NewWebServer(mgr *supervisor.Manager, cfg *config.Config, dlm *hfcache.Down
 		started:   time.Now(),
 		updates:   newUpdateWatch(),
 		checks:    newCheckRunner(),
+		pairs:     newPairStore(),
 	}
 	ws.HostOK = ws.hostAllowed
 	ws.crawl = webtools.NewCrawlEngine(webConf.Fetch, crawlConf, ws.Tika, cfg)
@@ -260,6 +263,13 @@ func NewWebServer(mgr *supervisor.Manager, cfg *config.Config, dlm *hfcache.Down
 	ws.mux.HandleFunc("/api/auth/login", ws.handleAuthLogin)
 	ws.mux.HandleFunc("/api/auth/logout", ws.handleAuthLogout)
 	ws.mux.HandleFunc("/api/auth/password", ws.handleAuthPassword)
+	ws.mux.HandleFunc("/api/hello", ws.handleHello)
+	ws.mux.HandleFunc("/api/auth/device", ws.handleDevice)
+	ws.mux.HandleFunc("/api/auth/device/token", ws.handleDeviceToken)
+	ws.mux.HandleFunc("/api/auth/device/approve", ws.handleDeviceApprove)
+	ws.mux.HandleFunc("/api/auth/clients", ws.handleClients)
+	ws.mux.HandleFunc("/api/auth/clients/", ws.handleClient)
+	ws.mux.HandleFunc("/connect", ws.handleConnectPage)
 	ws.mux.HandleFunc("/api/cloud", ws.handleCloud)
 	ws.mux.HandleFunc("/api/cloud/", ws.handleCloud)
 	ws.mux.HandleFunc("/api/users", ws.handleUsers)
@@ -329,7 +339,12 @@ func (ws *WebServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, fmt.Sprintf("forbidden: unrecognized host %q; open AI Hub by its IP address and add the name in Settings, Network and internet (allowed_hosts)", r.Host), http.StatusForbidden)
 		return
 	}
-	if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
+	// A connected app's request carries its own token, not the cookie, so
+	// another site can't make it for the person (it can't set the header):
+	// it may come from the app's origin (chrome-extension://…). So may the
+	// two requests an app makes before it has a token, which use no cookie.
+	crossOK := auth.BearerToken(r) != "" || (r.Method == http.MethodPost && (r.URL.Path == "/api/auth/device" || r.URL.Path == "/api/auth/device/token"))
+	if !crossOK && r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
 		if origin := r.Header.Get("Origin"); origin != "" {
 			allowed := "http://" + r.Host
 			allowedTLS := "https://" + r.Host

@@ -51,6 +51,7 @@ program on one port.
 | **Model loading** | Checks that a model fits before it starts; loads models when they're asked for and unloads idle ones; tests what each new model can really do (tools, pictures, speed) | [loading](docs/guide/loading.md) |
 | **For your apps** | An OpenAI-compatible API (`/v1`) for the OpenAI SDKs, Open WebUI, n8n, aider, Codex CLI…; API keys with limits | [api](docs/guide/api.md) |
 | **Tools (MCP)** | Tools from MCP servers in the chat, each call approved first | [mcp](docs/guide/mcp.md) |
+| **Connected apps** | Apps such as the AI HUB browser extension chat as you, connected with a code you approve; no password typed into them | [apps](docs/guide/apps.md) |
 | **Crawler** | A built-in browser for pages that need one, answers from site APIs, and a crawl API for apps at `/v1/crawl/`; off until you turn it on | [web tools](docs/guide/web-tools.md#the-crawler) |
 | **From outside the home** | The API (and only the API) on the internet through Tailscale Funnel | [api](docs/guide/api.md#on-the-internet-tailscale-funnel) |
 

@@ -44,6 +44,23 @@ func (ws *WebServer) gate(w http.ResponseWriter, r *http.Request) (*auth.User, b
 		http.Error(w, "AI Hub isn't set up yet: open it in a browser and create the admin account", http.StatusUnauthorized)
 		return nil, false
 	}
+	// A connected app: its token, never the cookie, and only what a user may
+	// do (chat), whatever the account's role.
+	if bearer := auth.BearerToken(r); bearer != "" {
+		u := ws.users.ClientSession(bearer)
+		if u == nil {
+			if auth.AuthPublic(p) {
+				return auth.Anonymous, true
+			}
+			http.Error(w, "This app was disconnected from AI Hub (removed, or the account's password changed). Connect it again.", http.StatusUnauthorized)
+			return nil, false
+		}
+		if !auth.AuthPublic(p) && !auth.UserMay(r.Method, p) && !ws.docsUserMay(p) {
+			http.Error(w, "Apps connected to AI Hub can chat, not change its settings.", http.StatusForbidden)
+			return nil, false
+		}
+		return u, true
+	}
 	token := auth.SessionToken(r)
 	u, renewed := ws.users.Session(token)
 	if u == nil {
@@ -144,6 +161,12 @@ func (ws *WebServer) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
 func (ws *WebServer) handleAuthLogout(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if b := auth.BearerToken(r); b != "" && ws.users != nil {
+		// A connected app signing itself out: it is removed.
+		ws.users.RemoveClientToken(b)
+		httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 		return
 	}
 	if t := auth.SessionToken(r); t != "" && ws.users != nil {
